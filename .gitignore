@@ -1,0 +1,10 @@
+# Ignore QGIS & SQLite/GeoPackage temporary lock/journal files to prevent team conflicts
+*.gpkg-wal
+*.gpkg-shm
+*.gpkg-journal
+*.qgz~
+*.qgs~
+*.aux.xml
+*.ovr
+.DS_Store
+Thumbs.db
