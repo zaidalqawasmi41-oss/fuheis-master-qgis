@@ -5,14 +5,22 @@
 
 ---
 
-## Urban Retopology — Zone 03 Eco-Adventure (Sheet 38A Process + Case Studies)
+## Urban Retopology — Zone 03 Eco-Adventure (Sheets 00, 25 & 38A + Case Studies)
 
+### Sheet 25 — Two Bends in the Trail Network (Valence-3 & Valence-5 Topological Poles)
+![Zone 03 Retopology Poles and Bends](exports/Zone03_Sheet25_Retopology_Poles_Bends.png)
+
+### Sheet 00 — How We Used GIS (5-Layer Exploded Stack)
+![Zone 03 GIS Exploded Stack](exports/Zone03_Sheet00_GIS_Exploded_Stack.png)
+
+### Sheet 38A — How the Mountain Shaped Zone 03 (4-Step Process)
 ![Zone 03 Urban Retopology Process](exports/Zone03_Urban_Retopology_Process.png)
 
-- **414** خلية رباعية متوافقة مع خطوط الكنتور (`retopo_mesh_quads`)
-- **99** ضلع شبكة مُختار للمسارات الثلاثة حسب الأعمار (`Easy 4–80+`, `Medium 13–55`, `Hard 18–45`)
-- **46** وصلة شديدة الانحدار (≥ 45%) تم حذفها وإغلاقها لحماية التربة والسلامة (`removed_steep_link`)
-- **65** جدار استنادي حجري جاف ثلاثي الأبعاد (`Muretti a Secco / Dana RSCN`) + **144** حوض تصريف مياه (`IMBA Rolling Grade Dips`) + **5** لوحات توجيه سويسرية (`WS-01–WS-05`)
+- **391** خلية رباعية متصلة (`All-Quad Mesh`) تلتف حول خطوط الكنتور بدون أي مثلثات (`retopo_mesh_quads`)
+- **5 أقطاب طوبولوجية حقيقية (`retopo_poles`):** **3 أقطاب Valence-3** (تقسيم الشريط إلى صفّين في حديقة الوادي والمطل) + **2 قطب Valence-5** (انعطاف الصفوف بسلاسة عند السرج والجرف الشمالي)
+- **79** ضلع حافة متصل للمسارات الثلاثة حسب الأعمار ومفحوصة كل **5 متر** (`trail_grade_samples_5m`) بدون أي تعرجات
+- **167** وصلة شديدة الانحدار (≥ 45%) تم حذفها وإغلاقها لحماية التربة والسلامة (`removed_steep_link`)
+- **57** جدار استنادي حجري جاف ثلاثي الأبعاد (`Muretti a Secco / Dana RSCN`) + **75** حوض تصريف مياه (`IMBA Rolling Grade Dips`) + مقاطع **A–A, B–B, C–C** (`retopo_sections`)
 - ملف شبكة ثلاثية الأبعاد جاهز لبرنامج **Blender**: `04_zone03_ecoadventure/Zone03_Retopology_Mesh_3D.obj`
 
 ---
