@@ -16,7 +16,7 @@
 ### Sheet 38A — How the Mountain Shaped Zone 03 (4-Step Process)
 ![Zone 03 Urban Retopology Process](exports/Zone03_Urban_Retopology_Process.png)
 
-- **261** خلية رباعية منتظمة (`Blender-Grade All-Quad Mesh`) بزاوية وسطية **`88.6°`** (~90°) بدون أي شرائح مضغوطة (`Zero Slivers`) تلتف بانسيابية حول الجبل الرئيسي وهضبة حديقة الوادي والطاقة الشمسية (`retopo_mesh_quads`)
+- **288** خلية رباعية منتظمة (`Blender-Grade All-Quad Mesh`) بزاوية وسطية **`~89°`** بدون أي شرائح مضغوطة أو استطالة على الحدود (`retopo_mesh_quads`)
 - **أقطاب طوبولوجية نظيفة ومفتوحة (`retopo_poles`):** أقطاب **Valence-3** (في حديقة الوادي والمطل والغرب) + أقطاب **Valence-5** (عند السرج والجرف الشمالي) لتوجيه الصفوف بدون أي تكسّر
 - **69** ضلع حافة متصل للمسارات الثلاثة حسب الأعمار مفحوصة كل **5 متر** (`873` نقطة في `trail_grade_samples_5m`)
 - **85** وصلة انحدار عمودية خطرة (`≥ 45%`) تم حذفها وإغلاقها لحماية التربة والسلامة (`removed_steep_link`)
