@@ -16,8 +16,8 @@
 ### Sheet 38A — How the Mountain Shaped Zone 03 (4-Step Process)
 ![Zone 03 Urban Retopology Process](exports/Zone03_Urban_Retopology_Process.png)
 
-- **288** خلية رباعية منتظمة (`Blender-Grade All-Quad Mesh`) بزاوية وسطية **`~89°`** بدون أي شرائح مضغوطة أو استطالة على الحدود (`retopo_mesh_quads`)
-- **أقطاب طوبولوجية نظيفة ومفتوحة (`retopo_poles`):** أقطاب **Valence-3** (في حديقة الوادي والمطل والغرب) + أقطاب **Valence-5** (عند السرج والجرف الشمالي) لتوجيه الصفوف بدون أي تكسّر
+- **252** خلية رباعية فائقة النظافة (`4-Pole Holding-Loop All-Quad Mesh`) بزاوية أركان وسطية **`89.5°`** (90% من الزوايا بين `60°–121°`) وحلقة محيطية واحدة مستمرة (`Cyan Holding Loop`) تحيط بكامل حدود زون 3 (`retopo_mesh_quads` + `retopo_primary_loops`)
+- **4 أقطاب طوبولوجية داخلية فقط في كامل الموقع (`retopo_poles`):** **قطب خماسي واحد فقط (`Valence-5`)** عند انعطاف الجرف والوادي + **3 أقطاب ثلاثية (`Valence-3`)** عند المطل وحديقة الوادي والزاوية الجنوبية الغربية!
 - **69** ضلع حافة متصل للمسارات الثلاثة حسب الأعمار مفحوصة كل **5 متر** (`873` نقطة في `trail_grade_samples_5m`)
 - **85** وصلة انحدار عمودية خطرة (`≥ 45%`) تم حذفها وإغلاقها لحماية التربة والسلامة (`removed_steep_link`)
 - **47** جدار استنادي حجري جاف ثلاثي الأبعاد (`Muretti a Secco / Dana RSCN`) + **76** حوض تصريف مياه (`IMBA Rolling Grade Dips`) + مقاطع **A–A, B–B, C–C** (`retopo_sections`)
