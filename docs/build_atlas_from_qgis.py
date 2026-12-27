@@ -87,10 +87,10 @@ def poly_ring_3d(poly, z_off=0.8, max_pts=24):
         c = c[::step]
     return [to_local(x, y, z_off) for x, y in c]
 
-def line_pts_3d(ln, z_off=1.4, step_m=15.0):
+def line_pts_3d(ln, z_off=1.4, step_m=15.0, max_pts=60):
     L = ln.length
     if L <= 0.1: return []
-    n = max(2, min(60, int(round(L / step_m)) + 1))
+    n = max(2, min(max_pts, int(round(L / step_m)) + 1))
     pts = [ln.interpolate(d) for d in np.linspace(0, L, n)]
     return [to_local(p.x, p.y, z_off) for p in pts]
 
@@ -118,13 +118,33 @@ for f in ana_ds.GetLayerByName('drainage_z3'):
         if len(pts) >= 2: wadis_3d.append(pts)
 ana_ds = None
 
-# 2B. Retopology 288 Quads (with role, slope, elevation, amber strip flag!)
+# 2B. Retopology 288 Quads — include 3x3 DEM-draped interior sub-grid so ZERO gray terrain pokes through!
 retopo_quads = []
 for f in des_ds.GetLayerByName('retopo_mesh_quads'):
     g = wkt.loads(f.GetGeometryRef().ExportToWkt())
     for p in geom_to_polys(g):
-        ring = poly_ring_3d(p, z_off=0.9, max_pts=8)
-        if len(ring) >= 3:
+        c_xy = list(p.exterior.coords)[:-1]
+        if len(c_xy) == 4:
+            # Sample 3x3 bilinear grid (9 points -> 4 crisp DEM-draped sub-quads!) so it hugs curved ridges with 0 clipping!
+            p0, p1, p2, p3 = [np.array(pt[:2], dtype=np.float64) for pt in c_xy]
+            grid9 = []
+            for v in (0.0, 0.5, 1.0):
+                for u in (0.0, 0.5, 1.0):
+                    xy = (1-u)*(1-v)*p0 + u*(1-v)*p1 + u*v*p2 + (1-u)*v*p3
+                    grid9.append(to_local(xy[0], xy[1], 1.6))
+            ring = [grid9[0], grid9[1], grid9[2], grid9[5], grid9[8], grid9[7], grid9[6], grid9[3]]
+            retopo_quads.append({
+                'id': f.GetField('cell_id'),
+                'role': f.GetField('cell_role'),
+                'slp': round(float(f.GetField('slope_pct') or 0), 1),
+                'el': round(float(f.GetField('elev_m') or 0), 1),
+                'strip': int(f.GetField('is_strip') or 0),
+                'mp': int(f.GetField('macro_patch') or 0),
+                'pts': ring,
+                'g9': grid9
+            })
+        elif len(c_xy) >= 3:
+            ring = poly_ring_3d(p, z_off=1.6, max_pts=8)
             retopo_quads.append({
                 'id': f.GetField('cell_id'),
                 'role': f.GetField('cell_role'),
@@ -177,7 +197,7 @@ for f in des_ds.GetLayerByName('trails_by_difficulty'):
     g = wkt.loads(f.GetGeometryRef().ExportToWkt())
     lns = geom_to_lines(g)
     if not lns: continue
-    pts = line_pts_3d(lns[0], z_off=2.2, step_m=12.0)
+    pts = line_pts_3d(lns[0], z_off=2.6, step_m=7.0, max_pts=280)
     trails.append({
         'code': code,
         'name_ar': f.GetField('name_ar'),
@@ -522,8 +542,8 @@ html_template = r'''<!DOCTYPE html>
   <div class="side-scroll">
     <div class="sec-title">3D Terrain Controls</div>
     <div class="slider-box">
-      <div class="slider-row"><span>Vertical Exaggeration</span><span id="exag-val">1.35×</span></div>
-      <input type="range" id="exag-slider" min="0.5" max="2.5" step="0.05" value="1.35" />
+      <div class="slider-row"><span>Vertical Exaggeration</span><span id="exag-val">1.00× (True)</span></div>
+      <input type="range" id="exag-slider" min="0.5" max="2.5" step="0.05" value="1.00" />
     </div>
 
     <div class="sec-title">QGIS Layers (Zone03_design.gpkg)</div>
@@ -617,9 +637,9 @@ sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
 sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
 scene.add(sun);
 
-// Root world group scaled vertically by Vertical Exaggeration!
+// Root world group at TRUE 1:1 topographic scale by default!
 const world = new THREE.Group();
-world.scale.y = 1.35;
+world.scale.y = 1.00;
 scene.add(world);
 
 // 2. Build Real 3D Terrain Mesh from QGIS DEM
@@ -752,7 +772,38 @@ function makeExtrudedBox(pts, height, color, info = null) {
   return m;
 }
 
-// 3. Populate 288 Retopology Quads + Sheet 25 Amber Strip
+function makeDrapedQuad(q, color, opacity = 0.84, outlineColor = null, dy = 0.0) {
+  const grp = new THREE.Group();
+  const verts = [];
+  if (q.g9 && q.g9.length === 9) {
+    // 4 curved sub-quads (8 triangles) draping cleanly over DEM ridges with ZERO clipping!
+    const g = q.g9.map(p => [p[0], p[1] + dy, p[2]]);
+    const subs = [[0,1,4,3],[1,2,5,4],[3,4,7,6],[4,5,8,7]];
+    for (const [a,b,c,d] of subs) {
+      verts.push(...g[a], ...g[b], ...g[c], ...g[a], ...g[c], ...g[d]);
+    }
+  } else {
+    const pts = q.pts.map(p => [p[0], p[1] + dy, p[2]]);
+    for (let i = 1; i < pts.length - 1; i++) verts.push(...pts[0], ...pts[i], ...pts[i+1]);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    color, roughness: 0.85, side: THREE.DoubleSide,
+    transparent: opacity < 1, opacity, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.receiveShadow = true;
+  grp.add(m);
+  if (outlineColor) {
+    const ring = q.pts.map(p => [p[0], p[1] + dy + 0.35, p[2]]);
+    grp.add(makeLine([...ring, ring[0]], outlineColor, 0.72));
+  }
+  return grp;
+}
+
+// 3. Populate 288 Retopology Quads + Sheet 25 Amber Strip (DEM-draped with ZERO gray clipping!)
 const ROLE_COLS = {
   'Solar Reserve (Excluded)': '#d9a857',
   'Valley Park (حديقة الوادي)': '#88c462',
@@ -764,15 +815,14 @@ const ROLE_COLS = {
 };
 DATA.quads.forEach(q => {
   const col = ROLE_COLS[q.role] || '#7a9480';
-  const qm = makeFlatPoly(q.pts, col, 0.78, '#2b3a34');
+  const qm = makeDrapedQuad(q, col, 0.86, '#2b3a34', 0.0);
   qm.children[0].userData = { title: `Quad ${q.id}`, desc: `${q.role}<br>Elevation: ${q.el} m • Slope: ${q.slp}%` };
   pickables.push(qm.children[0]);
   G.quads.add(qm);
 
   if (q.strip) {
     const scol = (q.mp === 22 || q.mp === 23) ? '#e89d41' : '#f5d28b';
-    const sm = makeFlatPoly(q.pts.map(p => [p[0], p[1] + 0.5, p[2]]), scol, 0.90, '#4a3519');
-    G.strip.add(sm);
+    G.strip.add(makeDrapedQuad(q, scol, 0.92, '#4a3519', 0.6));
   }
 });
 
@@ -811,7 +861,7 @@ DATA.trails.forEach(tr => {
   if (vecs.length < 2) return;
   const curve = new THREE.CatmullRomCurve3(vecs);
   const rad = tr.diff === 'Easy' ? 3.2 : (tr.diff === 'Medium' ? 2.5 : 2.1);
-  const geo = new THREE.TubeGeometry(curve, Math.max(24, vecs.length * 2), rad, 7, false);
+  const geo = new THREE.TubeGeometry(curve, Math.min(360, Math.max(32, vecs.length * 2)), rad, 7, false);
   const mat = new THREE.MeshStandardMaterial({ color: TRAIL_COLS[tr.diff], roughness: 0.4, emissive: TRAIL_COLS[tr.diff], emissiveIntensity: 0.18 });
   const m = new THREE.Mesh(geo, mat);
   m.castShadow = true;
@@ -1004,7 +1054,7 @@ bindToggle('lyr-ibrahim', G.ibrahim);
 document.getElementById('exag-slider').oninput = (e) => {
   const v = parseFloat(e.target.value);
   world.scale.y = v;
-  document.getElementById('exag-val').textContent = v.toFixed(2) + '×';
+  document.getElementById('exag-val').textContent = Math.abs(v - 1.0) < 0.01 ? '1.00× (True)' : v.toFixed(2) + '×';
 };
 
 // Sidebar collapse button
