@@ -5,6 +5,12 @@
 
 ---
 
+## Live 3D Web Atlas (Generated Directly from QGIS)
+**🌐 افتح الأطلس ثلاثي الأبعاد التفاعلي مباشرة من المتصفح:** https://zaidalqawasmi41-oss.github.io/fuheis-master-qgis/
+*(أو افتح الملف المحلي `docs/index.html` — مبني مباشرة من `Zone03_design.gpkg` و `05_ibrahim_hillside_v6/Ibrahim_Fuheis_v6.gpkg` والـ DEM، ويمكن إعادة توليده بأي وقت عبر `docs/build_atlas_from_qgis.py`!)*
+
+---
+
 ## Urban Retopology — Zone 03 Eco-Adventure (Sheets 00, 25 & 38A + Case Studies)
 
 ### Sheet 25 — Two Bends in the Trail Network (Valence-3 & Valence-5 Topological Poles)
