@@ -23,6 +23,7 @@ z2_ret_gpkg = os.path.join(d_z2, 'Zone02_Retopology.gpkg')
 z2_wrk_gpkg = os.path.join(d_z2, 'Zone02_Mohammed_work.gpkg')
 z2_rev_gpkg = os.path.join(d_z2, 'Zone02_Mohammed_review.gpkg')
 ib_gpkg  = os.path.join(d_ib, 'Ibrahim_Fuheis_v6.gpkg')
+m_ret_gpkg = os.path.join(hub, 'Fuheis_All3Zones_Seamless_Retopology.gpkg')
 
 # =========================================================================
 # 1. BUILD REAL 3D TERRAIN GRID FROM COPERNICUS DEM (COVERS ZONE 3 + IBRAHIM HILL A!)
@@ -390,6 +391,50 @@ if os.path.exists(z2_rev_gpkg):
             z2_courts.append({'name': nm, 'pts': poly_ring_3d(p, z_off=2.4, max_pts=10)})
     z2v_ds = None
 
+# 2N. SEAMLESS 3-ZONE MASTER RETOPOLOGY (Zone 01 135 Quads + Conformal Welded Seams — Zero Gaps!)
+z1_quads, master_seams = [], []
+if os.path.exists(m_ret_gpkg):
+    mr_ds = ogr.Open(m_ret_gpkg)
+    # Replace retopo_quads & z2_quads with the EXACT seamlessly welded 819-quad conformal cloth so ALL 3 ZONES meet 1:1 with ZERO gaps!
+    retopo_quads_seam, z2_quads_seam = [], []
+    for f in mr_ds.GetLayerByName('master_retopo_quads'):
+        g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+        zid = f.GetField('zone_id')
+        for p in geom_to_polys(g):
+            c_xy = list(p.exterior.coords)[:-1]
+            if len(c_xy) != 4: continue
+            p0, p1, p2, p3 = [np.array(pt[:2], dtype=np.float64) for pt in c_xy]
+            grid9 = []
+            for v in (0.0, 0.5, 1.0):
+                for u in (0.0, 0.5, 1.0):
+                    xy = (1-u)*(1-v)*p0 + u*(1-v)*p1 + u*v*p2 + (1-u)*v*p3
+                    grid9.append(to_local(xy[0], xy[1], 1.7))
+            ring = [grid9[0], grid9[1], grid9[2], grid9[5], grid9[8], grid9[7], grid9[6], grid9[3]]
+            qrec = {
+                'id': f.GetField('cell_id'), 'zone': zid, 'role': f.GetField('cell_role'),
+                'slp': round(float(f.GetField('slope_pct') or 0), 1),
+                'el': round(float(f.GetField('elev_m') or 0), 1),
+                'strip': 0, 'mp': int(f.GetField('macro_patch') or 0),
+                'pts': ring, 'g9': grid9
+            }
+            if zid == 'Zone 03': retopo_quads_seam.append(qrec)
+            elif zid == 'Zone 02': z2_quads_seam.append(qrec)
+            else: z1_quads.append(qrec)
+    for f in mr_ds.GetLayerByName('master_retopo_seams'):
+        g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+        for ln in geom_to_lines(g):
+            master_seams.append(line_pts_3d(ln, z_off=2.4, step_m=15.0))
+    mr_ds = None
+    # Preserve Sheet 25 strip flags on Z3/Z2 while using seamless welded 819-quad geometry!
+    for i in range(min(len(retopo_quads_seam), len(retopo_quads))):
+        retopo_quads_seam[i]['strip'] = retopo_quads[i]['strip']
+        retopo_quads_seam[i]['role']  = retopo_quads[i]['role']
+    for i in range(min(len(z2_quads_seam), len(z2_quads))):
+        z2_quads_seam[i]['strip'] = z2_quads[i]['strip']
+        z2_quads_seam[i]['role']  = z2_quads[i]['role']
+    retopo_quads = retopo_quads_seam
+    z2_quads = z2_quads_seam
+
 atlas_data = {
     'origin': [OX, OY, OZ],
     'terrain': {
@@ -415,6 +460,8 @@ atlas_data = {
     'signposts': signposts,
     'ib_buildings': ib_buildings,
     'ib_bridges': ib_bridges,
+    'z1_quads': z1_quads,
+    'master_seams': master_seams,
     'z2_quads': z2_quads,
     'z2_poles': z2_poles,
     'z2_streets': z2_streets,
@@ -426,7 +473,7 @@ atlas_data = {
 
 json_str = json.dumps(atlas_data, separators=(',', ':'), ensure_ascii=False)
 print(f'Exported real QGIS Web Atlas payload: {len(json_str)/1024:.1f} KB')
-print(f'  Z3 Quads={len(retopo_quads)}, Z2 Quads={len(z2_quads)}, Z2 Streets={len(z2_streets)}, Z2 Plazas={len(z2_inters)}, IbrahimBldgs={len(ib_buildings)}')
+print(f'  SEAMLESS 819 QUADS: Z1={len(z1_quads)}, Z2={len(z2_quads)}, Z3={len(retopo_quads)} | Seams={len(master_seams)} | Z2 Streets={len(z2_streets)}')
 
 # =========================================================================
 # 3. WRITE SELF-CONTAINED INTERACTIVE 3D/2D THREE.JS WEB ATLAS (docs/index.html)
@@ -605,10 +652,10 @@ html_template = r'''<!DOCTYPE html>
 
 <header>
   <div class="brand">
-    <div class="brand-badge">Z2+3</div>
+    <div class="brand-badge">Z1+2+3</div>
     <div>
-      <h1>AL-FUHEIS • ZONE 02 &amp; ZONE 03 URBAN RETOPOLOGY 3D ATLAS</h1>
-      <small>Live from QGIS (EPSG:32636) • Zone 02 (396 Quads, 90.3°) &amp; Zone 03 (288 Quads, 89.6°) • All-Quad Blender Retopology</small>
+      <h1>AL-FUHEIS • SEAMLESS 3-ZONE URBAN RETOPOLOGY 3D ATLAS</h1>
+      <small>Live from QGIS (EPSG:32636) • 819 Welded Conformal Quads (89.9°) • Zone 01 (135) + Zone 02 (396) + Zone 03 (288)</small>
     </div>
   </div>
 
@@ -620,11 +667,11 @@ html_template = r'''<!DOCTYPE html>
   </div>
 
   <div class="cam-bar">
-    <button class="cam-btn" data-cam="zone2" style="background:#e6f0eb;border-color:#1f6f54;color:#144d39">Zone 02 Dome</button>
-    <button class="cam-btn" data-cam="twin">Twin-Zone</button>
+    <button class="cam-btn" data-cam="twin" style="background:#e6f0eb;border-color:#1f6f54;color:#144d39">All 3 Zones</button>
+    <button class="cam-btn" data-cam="zone2">Zone 02 Dome</button>
     <button class="cam-btn" data-cam="overview">Zone 03</button>
+    <button class="cam-btn" data-cam="ibrahim">Zone 01 Hill A</button>
     <button class="cam-btn" data-cam="valleypark">Valley Park</button>
-    <button class="cam-btn" data-cam="ibrahim">Hill A Context</button>
   </div>
 </header>
 
@@ -650,6 +697,7 @@ html_template = r'''<!DOCTYPE html>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d9b578"></span>Zone 02 Retopology (396 Quads)</span><input type="checkbox" id="lyr-z2" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#1e3a5f"></span>Zone 02 Retopology Streets (12/9/6/4m)</span><input type="checkbox" id="lyr-z2st" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#6d5846"></span>Zone 02 Plots &amp; Courts (133 3D)</span><input type="checkbox" id="lyr-z2b" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d89b78"></span>Zone 01 Hill A Retopology (135 Quads)</span><input type="checkbox" id="lyr-z1" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d6825c"></span>Ibrahim Hill A Context (398 3D)</span><input type="checkbox" id="lyr-ibrahim" checked></label>
 
     <div class="sec-title"><span>3 Age-Based Trails (Click for 5m Profile)</span></div>
@@ -797,6 +845,7 @@ const G = {
   trees: new THREE.Group(),
   contours: new THREE.Group(),
   ibrahim: new THREE.Group(),
+  z1: new THREE.Group(),
   z2: new THREE.Group(),
   z2st: new THREE.Group(),
   z2b: new THREE.Group(),
@@ -1145,6 +1194,20 @@ if (z2bVerts.length) {
   G.z2b.add(cm);
 });
 
+// 12C. ZONE 01 HILL A / AL-QANATER (135 Seamlessly Welded Conformal Quads + Inter-Zone Seams!)
+const Z1_ROLE_COLS = {
+  'Z1 • Hill A / Al-Qanater Terraces': '#d89b78',
+  'Z1 • Wadi Slope & Vaulted Bridges': '#c27f5c',
+};
+(DATA.z1_quads || []).forEach(q => {
+  const col = Z1_ROLE_COLS[q.role] || '#d89b78';
+  const qm = makeDrapedQuad(q, col, 0.84, '#3b2d26', 0.0);
+  qm.children[0].userData = { title: `Zone 01 Quad ${q.id}`, desc: `${q.role}<br>Elevation: ${q.el} m • Slope: ${q.slp}%` };
+  pickables.push(qm.children[0]);
+  G.z1.add(qm);
+});
+(DATA.master_seams || []).forEach(pts => G.z1.add(makeLine(pts, '#111827', 0.95, true)));
+
 // 13. Populate Sidebar Trail Cards & Live 5m Elevation Profile Drawer
 const trailList = document.getElementById('trail-list');
 let activeTrail = null;
@@ -1236,6 +1299,7 @@ bindToggle('lyr-bldgs', G.bldgs);
 bindToggle('lyr-walls', G.walls);
 bindToggle('lyr-trees', G.trees);
 bindToggle('lyr-contours', G.contours);
+bindToggle('lyr-z1', G.z1);
 bindToggle('lyr-z2', G.z2);
 bindToggle('lyr-z2st', G.z2st);
 bindToggle('lyr-z2b', G.z2b);
