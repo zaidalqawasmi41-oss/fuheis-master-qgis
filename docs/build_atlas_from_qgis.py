@@ -652,7 +652,7 @@ html_template = r'''<!DOCTYPE html>
 
 <header>
   <div class="brand">
-    <div class="brand-badge">Z1+2+3</div>
+    <div class="brand-badge" style="width:44px;font-size:12px">Z1–3</div>
     <div>
       <h1>AL-FUHEIS • SEAMLESS 3-ZONE URBAN RETOPOLOGY 3D ATLAS</h1>
       <small>Live from QGIS (EPSG:32636) • 819 Welded Conformal Quads (89.9°) • Zone 01 (135) + Zone 02 (396) + Zone 03 (288)</small>
@@ -683,8 +683,15 @@ html_template = r'''<!DOCTYPE html>
       <input type="range" id="exag-slider" min="0.5" max="2.5" step="0.05" value="1.00" />
     </div>
 
-    <div class="sec-title">QGIS Layers (Zone03_design.gpkg)</div>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#88c462"></span>Retopology 288 Quads</span><input type="checkbox" id="lyr-quads" checked></label>
+    <div class="sec-title">Seamless 3-Zone Retopology (819 Quads)</div>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#88c462"></span>Zone 03 Retopology (288 Quads)</span><input type="checkbox" id="lyr-quads" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d9b578"></span>Zone 02 Retopology (396 Quads)</span><input type="checkbox" id="lyr-z2" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#1e3a5f"></span>Zone 02 Retopology Streets (12/9/6/4m)</span><input type="checkbox" id="lyr-z2st" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#6d5846"></span>Zone 02 Plots &amp; Courts (133 3D)</span><input type="checkbox" id="lyr-z2b" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d89b78"></span>Zone 01 Hill A Retopology (135 Quads)</span><input type="checkbox" id="lyr-z1" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d6825c"></span>Ibrahim Hill A Context (398 3D)</span><input type="checkbox" id="lyr-ibrahim" checked></label>
+
+    <div class="sec-title">Zone 03 Design Layers (Zone03_design.gpkg)</div>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#9e2a1c;border-radius:50%"></span>Topological Poles (3 &amp; 5)</span><input type="checkbox" id="lyr-poles" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#e89d41"></span>Sheet 25 Amber Strip</span><input type="checkbox" id="lyr-strip"></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#16a34a"></span>3 Age-Based Hiking Trails</span><input type="checkbox" id="lyr-trails" checked></label>
@@ -694,11 +701,6 @@ html_template = r'''<!DOCTYPE html>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#9e8d74"></span>61 Dry-Stone Walls 3D</span><input type="checkbox" id="lyr-walls" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#3f6e42;border-radius:50%"></span>342 Native Trees 3D</span><input type="checkbox" id="lyr-trees" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#2b7bba"></span>10 m Contours &amp; Wadis</span><input type="checkbox" id="lyr-contours" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d9b578"></span>Zone 02 Retopology (396 Quads)</span><input type="checkbox" id="lyr-z2" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#1e3a5f"></span>Zone 02 Retopology Streets (12/9/6/4m)</span><input type="checkbox" id="lyr-z2st" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#6d5846"></span>Zone 02 Plots &amp; Courts (133 3D)</span><input type="checkbox" id="lyr-z2b" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d89b78"></span>Zone 01 Hill A Retopology (135 Quads)</span><input type="checkbox" id="lyr-z1" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d6825c"></span>Ibrahim Hill A Context (398 3D)</span><input type="checkbox" id="lyr-ibrahim" checked></label>
 
     <div class="sec-title"><span>3 Age-Based Trails (Click for 5m Profile)</span></div>
     <div id="trail-list"></div>
@@ -750,8 +752,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#dfe6e1');
 scene.fog = new THREE.FogExp2('#dfe6e1', 0.00022);
 
-const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 5, 12000);
-camera.position.set(-420, 680, 920);
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 5, 14000);
+camera.position.set(-780, 1580, 1480);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -764,7 +766,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.maxPolarAngle = Math.PI * 0.485;
-controls.target.set(-40, 45, 20);
+controls.target.set(320, 110, -320);
 
 // Architectural daylight lighting
 scene.add(new THREE.HemisphereLight('#f8fafc', '#5b665d', 0.95));
@@ -1333,12 +1335,12 @@ function flyTo(pos, tgt) {
 
 const CAMS = {
   zone2:      [[960, 780, 120],    [1020, 195, -960]],
-  twin:       [[-540, 1180, 1120], [520, 120, -480]],
-  overview:   [[-420, 680, 920],   [-40, 45, 20]],
+  twin:       [[-780, 1580, 1480], [320, 110, -320]],
+  overview:   [[-420, 760, 980],   [-80, 45, 80]],
   ridge:      [[560, 420, -140],   [140, 155, -140]],
   valleypark: [[-820, 320, 460],   [-450, 10, 80]],
   lookout:    [[120, 380, 480],    [-50, 125, 65]],
-  ibrahim:    [[1280, 560, 380],   [520, 90, -240]],
+  ibrahim:    [[1280, 560, 380],   [720, 130, -520]],
 };
 document.querySelectorAll('.cam-btn').forEach(b => {
   b.onclick = () => { const c = CAMS[b.dataset.cam]; if (c) flyTo(c[0], c[1]); };
