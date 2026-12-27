@@ -50,6 +50,10 @@ fuheis-master-qgis/
 │   ├── Zone03_analysis.gpkg
 │   └── rasters/                         (خريطة الميول الحرارية 3 فئات + راسترات التحليل 5م)
 │
+├── 05_ibrahim_hillside_v6/           ← 🟣 إبراهيم (Hillside Plan v6 / القناطر — مربوط تلقائياً بالملف الرئيسي!)
+│   ├── Ibrahim_Fuheis_v6.qgz            (افتح هذا الملف للتعديل على مخطط إبراهيم)
+│   └── Ibrahim_Fuheis_v6.gpkg           (398 مبنى 3D + 270 قطعة + 89 شارع + 6 جسور قناطر + 71 واجهة غابة!)
+│
 └── exports/
     ├── Zone03_Urban_Retopology_Process.png
     └── Zone03_Slope_HeatMap_3Categories.png
