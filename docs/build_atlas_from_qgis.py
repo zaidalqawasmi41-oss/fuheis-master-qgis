@@ -391,32 +391,52 @@ if os.path.exists(z2_rev_gpkg):
             z2_courts.append({'name': nm, 'pts': poly_ring_3d(p, z_off=2.4, max_pts=10)})
     z2v_ds = None
 
-# 2N. SEAMLESS 3-ZONE MASTER RETOPOLOGY (Zone 01 135 Quads + Conformal Welded Seams — Zero Gaps!)
-z1_quads, master_seams = [], []
+# 2N. SEAMLESS 3-ZONE MASTER RETOPOLOGY (Ibrahim Real 270 Cells + Zone 02 369 Quads + Zone 03 288 Quads = 927 Cells!)
+z1_quads, ib_streets_3d, master_seams = [], [], []
+if os.path.exists(ib_gpkg):
+    ib_ds2 = ogr.Open(ib_gpkg)
+    if ib_ds2.GetLayerByName('streets_proposed'):
+        for f in ib_ds2.GetLayerByName('streets_proposed'):
+            g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+            for ln in geom_to_lines(g):
+                pts = line_pts_3d(ln, z_off=2.6, step_m=15.0)
+                if len(pts) >= 2: ib_streets_3d.append(pts)
+    ib_ds2 = None
+
 if os.path.exists(m_ret_gpkg):
     mr_ds = ogr.Open(m_ret_gpkg)
-    # Replace retopo_quads & z2_quads with the EXACT seamlessly welded 819-quad conformal cloth so ALL 3 ZONES meet 1:1 with ZERO gaps!
     retopo_quads_seam, z2_quads_seam = [], []
     for f in mr_ds.GetLayerByName('master_retopo_quads'):
         g = wkt.loads(f.GetGeometryRef().ExportToWkt())
         zid = f.GetField('zone_id')
         for p in geom_to_polys(g):
             c_xy = list(p.exterior.coords)[:-1]
-            if len(c_xy) != 4: continue
-            p0, p1, p2, p3 = [np.array(pt[:2], dtype=np.float64) for pt in c_xy]
-            grid9 = []
-            for v in (0.0, 0.5, 1.0):
-                for u in (0.0, 0.5, 1.0):
-                    xy = (1-u)*(1-v)*p0 + u*(1-v)*p1 + u*v*p2 + (1-u)*v*p3
-                    grid9.append(to_local(xy[0], xy[1], 1.7))
-            ring = [grid9[0], grid9[1], grid9[2], grid9[5], grid9[8], grid9[7], grid9[6], grid9[3]]
-            qrec = {
-                'id': f.GetField('cell_id'), 'zone': zid, 'role': f.GetField('cell_role'),
-                'slp': round(float(f.GetField('slope_pct') or 0), 1),
-                'el': round(float(f.GetField('elev_m') or 0), 1),
-                'strip': 0, 'mp': int(f.GetField('macro_patch') or 0),
-                'pts': ring, 'g9': grid9
-            }
+            if len(c_xy) == 4:
+                p0, p1, p2, p3 = [np.array(pt[:2], dtype=np.float64) for pt in c_xy]
+                grid9 = []
+                for v in (0.0, 0.5, 1.0):
+                    for u in (0.0, 0.5, 1.0):
+                        xy = (1-u)*(1-v)*p0 + u*(1-v)*p1 + u*v*p2 + (1-u)*v*p3
+                        grid9.append(to_local(xy[0], xy[1], 1.7))
+                ring = [grid9[0], grid9[1], grid9[2], grid9[5], grid9[8], grid9[7], grid9[6], grid9[3]]
+                qrec = {
+                    'id': f.GetField('cell_id'), 'zone': zid, 'role': f.GetField('cell_role'),
+                    'slp': round(float(f.GetField('slope_pct') or 0), 1),
+                    'el': round(float(f.GetField('elev_m') or 0), 1),
+                    'strip': 0, 'mp': int(f.GetField('macro_patch') or 0),
+                    'pts': ring, 'g9': grid9
+                }
+            elif len(c_xy) >= 3:
+                ring = poly_ring_3d(p, z_off=1.7, max_pts=10)
+                qrec = {
+                    'id': f.GetField('cell_id'), 'zone': zid, 'role': f.GetField('cell_role'),
+                    'slp': round(float(f.GetField('slope_pct') or 0), 1),
+                    'el': round(float(f.GetField('elev_m') or 0), 1),
+                    'strip': 0, 'mp': int(f.GetField('macro_patch') or 0),
+                    'pts': ring
+                }
+            else:
+                continue
             if zid == 'Zone 03': retopo_quads_seam.append(qrec)
             elif zid == 'Zone 02': z2_quads_seam.append(qrec)
             else: z1_quads.append(qrec)
@@ -425,13 +445,9 @@ if os.path.exists(m_ret_gpkg):
         for ln in geom_to_lines(g):
             master_seams.append(line_pts_3d(ln, z_off=2.4, step_m=15.0))
     mr_ds = None
-    # Preserve Sheet 25 strip flags on Z3/Z2 while using seamless welded 819-quad geometry!
     for i in range(min(len(retopo_quads_seam), len(retopo_quads))):
         retopo_quads_seam[i]['strip'] = retopo_quads[i]['strip']
         retopo_quads_seam[i]['role']  = retopo_quads[i]['role']
-    for i in range(min(len(z2_quads_seam), len(z2_quads))):
-        z2_quads_seam[i]['strip'] = z2_quads[i]['strip']
-        z2_quads_seam[i]['role']  = z2_quads[i]['role']
     retopo_quads = retopo_quads_seam
     z2_quads = z2_quads_seam
 
@@ -461,6 +477,7 @@ atlas_data = {
     'ib_buildings': ib_buildings,
     'ib_bridges': ib_bridges,
     'z1_quads': z1_quads,
+    'ib_streets': ib_streets_3d,
     'master_seams': master_seams,
     'z2_quads': z2_quads,
     'z2_poles': z2_poles,
@@ -655,7 +672,7 @@ html_template = r'''<!DOCTYPE html>
     <div class="brand-badge" style="width:44px;font-size:12px">Z1–3</div>
     <div>
       <h1>AL-FUHEIS • SEAMLESS 3-ZONE URBAN RETOPOLOGY 3D ATLAS</h1>
-      <small>Live from QGIS (EPSG:32636) • 819 Welded Conformal Quads (89.9°) • Zone 01 (135) + Zone 02 (396) + Zone 03 (288)</small>
+      <small>Live from QGIS (EPSG:32636) • 927 Real Welded Cells • Ibrahim Zone 01 (270) + Zone 02 (369) + Zone 03 (288)</small>
     </div>
   </div>
 
@@ -683,13 +700,13 @@ html_template = r'''<!DOCTYPE html>
       <input type="range" id="exag-slider" min="0.5" max="2.5" step="0.05" value="1.00" />
     </div>
 
-    <div class="sec-title">Seamless 3-Zone Retopology (819 Quads)</div>
+    <div class="sec-title">Seamless 3-Zone Retopology (927 Cells)</div>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#88c462"></span>Zone 03 Retopology (288 Quads)</span><input type="checkbox" id="lyr-quads" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d9b578"></span>Zone 02 Retopology (396 Quads)</span><input type="checkbox" id="lyr-z2" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d9b578"></span>Zone 02 Retopology (369 Quads)</span><input type="checkbox" id="lyr-z2" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#1e3a5f"></span>Zone 02 Retopology Streets (12/9/6/4m)</span><input type="checkbox" id="lyr-z2st" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#6d5846"></span>Zone 02 Plots &amp; Courts (133 3D)</span><input type="checkbox" id="lyr-z2b" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d89b78"></span>Zone 01 Hill A Retopology (135 Quads)</span><input type="checkbox" id="lyr-z1" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d6825c"></span>Ibrahim Hill A Context (398 3D)</span><input type="checkbox" id="lyr-ibrahim" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#e8c7b0"></span>Zone 01 Ibrahim Al-Qanater (270 Cells)</span><input type="checkbox" id="lyr-z1" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d6825c"></span>Ibrahim Hill A 3D Buildings (398)</span><input type="checkbox" id="lyr-ibrahim" checked></label>
 
     <div class="sec-title">Zone 03 Design Layers (Zone03_design.gpkg)</div>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#9e2a1c;border-radius:50%"></span>Topological Poles (3 &amp; 5)</span><input type="checkbox" id="lyr-poles" checked></label>
@@ -1113,6 +1130,11 @@ const Z2_ROLE_COLS = {
   'Olive & Agricultural Terraces':                  '#95b874',
   'Wadi Drainage Buffer & Greenway':                '#85b8c8',
   'Conservation Forest (Protected Steep Slope)':    '#5f7a68',
+  'Z2 • Eastern Dome Crown (851 m)':                '#e6cf98',
+  'Z2 • Hillside Residential Terraces':             '#d9b578',
+  'Z2 • Wadi Drainage Greenway':                    '#85b8c8',
+  'Z2 • Spur & Olive Terraces':                     '#a5c48c',
+  'Z2 • Conservation Forest':                       '#5f7a68',
 };
 (DATA.z2_quads || []).forEach(q => {
   const col = Z2_ROLE_COLS[q.role] || '#7a9480';
@@ -1196,18 +1218,27 @@ if (z2bVerts.length) {
   G.z2b.add(cm);
 });
 
-// 12C. ZONE 01 HILL A / AL-QANATER (135 Seamlessly Welded Conformal Quads + Inter-Zone Seams!)
+// 12C. ZONE 01 IBRAHIM AL-QANATER REAL 270 CELLS (199 Blocks + 71 Forest Faces + 72 Streets + Welded Seams!)
 const Z1_ROLE_COLS = {
-  'Z1 • Hill A / Al-Qanater Terraces': '#d89b78',
-  'Z1 • Wadi Slope & Vaulted Bridges': '#c27f5c',
+  'Z1 • Ibrahim Forest Faces (Public)':         '#9ec48e',
+  'Z1 • Ibrahim Al-Qanater Blocks (270 Cells)': '#e8c7b0',
 };
+const Z2_MASTER_COLS = {
+  'Z2 • Eastern Dome Crown (851 m)':            '#e6cf98',
+  'Z2 • Hillside Residential Terraces':         '#d9b578',
+  'Z2 • Wadi Drainage Greenway':                '#85b8c8',
+  'Z2 • Spur & Olive Terraces':                 '#a5c48c',
+  'Z2 • Conservation Forest':                   '#5f7a68',
+};
+Object.assign(Z2_ROLE_COLS, Z2_MASTER_COLS);
 (DATA.z1_quads || []).forEach(q => {
-  const col = Z1_ROLE_COLS[q.role] || '#d89b78';
-  const qm = makeDrapedQuad(q, col, 0.84, '#3b2d26', 0.0);
-  qm.children[0].userData = { title: `Zone 01 Quad ${q.id}`, desc: `${q.role}<br>Elevation: ${q.el} m • Slope: ${q.slp}%` };
+  const col = Z1_ROLE_COLS[q.role] || '#e8c7b0';
+  const qm = makeDrapedQuad(q, col, 0.88, '#2b3a34', 0.0);
+  qm.children[0].userData = { title: `Zone 01 Ibrahim ${q.id}`, desc: `${q.role}<br>Elevation: ${q.el} m • Slope: ${q.slp}%` };
   pickables.push(qm.children[0]);
   G.z1.add(qm);
 });
+(DATA.ib_streets || []).forEach(pts => G.z1.add(makeLine(pts, '#1f2937', 0.88)));
 (DATA.master_seams || []).forEach(pts => G.z1.add(makeLine(pts, '#111827', 0.95, true)));
 
 // 13. Populate Sidebar Trail Cards & Live 5m Elevation Profile Drawer
