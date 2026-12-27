@@ -10,6 +10,7 @@ ogr.UseExceptions()
 
 hub = r'D:\urban\Fuheis_Master_GitHub'
 d_base = os.path.join(hub, '01_base_data')
+d_z2 = os.path.join(hub, '03_zone02_mohammed')
 d_z3 = os.path.join(hub, '04_zone03_ecoadventure')
 d_z3r = os.path.join(d_z3, 'rasters')
 d_ib = os.path.join(hub, '05_ibrahim_hillside_v6')
@@ -18,6 +19,9 @@ os.makedirs(d_docs, exist_ok=True)
 
 des_gpkg = os.path.join(d_z3, 'Zone03_design.gpkg')
 ana_gpkg = os.path.join(d_z3, 'Zone03_analysis.gpkg')
+z2_ret_gpkg = os.path.join(d_z2, 'Zone02_Retopology.gpkg')
+z2_wrk_gpkg = os.path.join(d_z2, 'Zone02_Mohammed_work.gpkg')
+z2_rev_gpkg = os.path.join(d_z2, 'Zone02_Mohammed_review.gpkg')
 ib_gpkg  = os.path.join(d_ib, 'Ibrahim_Fuheis_v6.gpkg')
 
 # =========================================================================
@@ -51,10 +55,10 @@ z3_poly = wkt.loads(f_z3.GetGeometryRef().ExportToWkt())
 f_sol = ana_ds.GetLayerByName('solar_reserve').GetNextFeature()
 solar_poly = wkt.loads(f_sol.GetGeometryRef().ExportToWkt())
 
-# Sample clean terrain grid covering Zone 3 + Ibrahim Hill A (759250..761700 E, 3544150..3545900 N)
-NX, NY = 112, 82
-gx = np.linspace(759250.0, 761700.0, NX)
-gy = np.linspace(3544150.0, 3545900.0, NY)
+# Sample clean terrain grid covering Zone 3 + Zone 2 (851m Dome) + Ibrahim Hill A!
+NX, NY = 136, 118
+gx = np.linspace(759250.0, 762020.0, NX)
+gy = np.linspace(3544150.0, 3546560.0, NY)
 GXX, GYY = np.meshgrid(gx, gy)
 pts_q = np.column_stack([GYY.ravel(), GXX.ravel()])
 gz = dem10_interp(pts_q).reshape(NY, NX)
@@ -307,6 +311,75 @@ if os.path.exists(ib_gpkg):
     ids = None
 
 # Pack compact JSON payload directly from QGIS!
+# 2M. ZONE 02 URBAN RETOPOLOGY (396 Curved Quads + 14 Poles + 4 Connectors + 133 Buildings + 11 Courts!)
+z2_quads, z2_poles, z2_conns, z2_removed, z2_bldgs, z2_courts = [], [], [], [], [], []
+if os.path.exists(z2_ret_gpkg):
+    z2r_ds = ogr.Open(z2_ret_gpkg)
+    for f in z2r_ds.GetLayerByName('z2_retopo_mesh_quads'):
+        g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+        for p in geom_to_polys(g):
+            c_xy = list(p.exterior.coords)[:-1]
+            if len(c_xy) == 4:
+                p0, p1, p2, p3 = [np.array(pt[:2], dtype=np.float64) for pt in c_xy]
+                grid9 = []
+                for v in (0.0, 0.5, 1.0):
+                    for u in (0.0, 0.5, 1.0):
+                        xy = (1-u)*(1-v)*p0 + u*(1-v)*p1 + u*v*p2 + (1-u)*v*p3
+                        grid9.append(to_local(xy[0], xy[1], 1.8))
+                ring = [grid9[0], grid9[1], grid9[2], grid9[5], grid9[8], grid9[7], grid9[6], grid9[3]]
+                z2_quads.append({
+                    'id': f.GetField('cell_id'), 'role': f.GetField('cell_role'),
+                    'slp': round(float(f.GetField('slope_pct') or 0), 1),
+                    'el': round(float(f.GetField('elev_m') or 0), 1),
+                    'strip': int(f.GetField('is_strip') or 0),
+                    'mp': int(f.GetField('macro_patch') or 0),
+                    'pts': ring, 'g9': grid9
+                })
+    for f in z2r_ds.GetLayerByName('z2_retopo_poles'):
+        pt = wkt.loads(f.GetGeometryRef().ExportToWkt())
+        z2_poles.append({
+            'id': f.GetField('pole_id'), 'val': int(f.GetField('valence')),
+            'type': f.GetField('pole_type'), 'name': f.GetField('name_en'),
+            'name_ar': f.GetField('name_ar'), 'el': round(float(f.GetField('elev_m') or 0), 1),
+            'p': to_local(pt.x, pt.y, 5.2)
+        })
+    for f in z2r_ds.GetLayerByName('z2_retopo_grade_connectors'):
+        g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+        lns = geom_to_lines(g)
+        if not lns: continue
+        z2_conns.append({
+            'code': f.GetField('code'), 'name_ar': f.GetField('name_ar'), 'name_en': f.GetField('name_en'),
+            'lvl': f.GetField('level'), 'len': round(float(f.GetField('length_m') or 0), 0),
+            'avg_g': round(float(f.GetField('avg_grade_pct') or 0), 1),
+            'max_g': round(float(f.GetField('max_grade_pct') or 0), 1),
+            'pts': line_pts_3d(lns[0], z_off=2.8, step_m=10.0, max_pts=200)
+        })
+    for f in z2r_ds.GetLayerByName('z2_retopo_mesh_edges'):
+        if f.GetField('status') == 'removed_steep_link':
+            g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+            for ln in geom_to_lines(g):
+                pts = line_pts_3d(ln, z_off=2.2, step_m=22.0)
+                if len(pts) >= 2: z2_removed.append(pts)
+    z2r_ds = None
+
+if os.path.exists(z2_wrk_gpkg):
+    z2w_ds = ogr.Open(z2_wrk_gpkg)
+    for f in z2w_ds.GetLayerByName('buildings_proposed'):
+        g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+        h = float(f.GetField('height_m') or 4.5)
+        for p in geom_to_polys(g):
+            z2_bldgs.append({'h': round(h, 1), 'pts': poly_ring_3d(p, z_off=0.0, max_pts=6)})
+    z2w_ds = None
+
+if os.path.exists(z2_rev_gpkg):
+    z2v_ds = ogr.Open(z2_rev_gpkg)
+    for f in z2v_ds.GetLayerByName('Courts'):
+        g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+        nm = f.GetField('name_ar') or f.GetField('code')
+        for p in geom_to_polys(g):
+            z2_courts.append({'name': nm, 'pts': poly_ring_3d(p, z_off=2.4, max_pts=10)})
+    z2v_ds = None
+
 atlas_data = {
     'origin': [OX, OY, OZ],
     'terrain': {
@@ -332,11 +405,17 @@ atlas_data = {
     'signposts': signposts,
     'ib_buildings': ib_buildings,
     'ib_bridges': ib_bridges,
+    'z2_quads': z2_quads,
+    'z2_poles': z2_poles,
+    'z2_conns': z2_conns,
+    'z2_removed': z2_removed,
+    'z2_bldgs': z2_bldgs,
+    'z2_courts': z2_courts,
 }
 
 json_str = json.dumps(atlas_data, separators=(',', ':'), ensure_ascii=False)
 print(f'Exported real QGIS Web Atlas payload: {len(json_str)/1024:.1f} KB')
-print(f'  Quads={len(retopo_quads)}, Poles={len(retopo_poles)}, Trails={len(trails)}, Lounges={len(lounges)}, Walls={len(dry_walls)}, Trees={len(trees_z3)}, IbrahimBldgs={len(ib_buildings)}')
+print(f'  Z3 Quads={len(retopo_quads)}, Z2 Quads={len(z2_quads)}, Z2 Poles={len(z2_poles)}, Z2 Bldgs={len(z2_bldgs)}, IbrahimBldgs={len(ib_buildings)}')
 
 # =========================================================================
 # 3. WRITE SELF-CONTAINED INTERACTIVE 3D/2D THREE.JS WEB ATLAS (docs/index.html)
@@ -515,10 +594,10 @@ html_template = r'''<!DOCTYPE html>
 
 <header>
   <div class="brand">
-    <div class="brand-badge">Z3</div>
+    <div class="brand-badge">Z2+3</div>
     <div>
-      <h1>AL-FUHEIS • ZONE 03 ECO-ADVENTURE ATLAS</h1>
-      <small>Live from QGIS (EPSG:32636) • Urban Retopology (288 Quads, 89.6°) • 3 Age Trails &amp; Valley Park</small>
+      <h1>AL-FUHEIS • ZONE 02 &amp; ZONE 03 URBAN RETOPOLOGY 3D ATLAS</h1>
+      <small>Live from QGIS (EPSG:32636) • Zone 02 (396 Quads, 90.3°) &amp; Zone 03 (288 Quads, 89.6°) • All-Quad Blender Retopology</small>
     </div>
   </div>
 
@@ -530,10 +609,10 @@ html_template = r'''<!DOCTYPE html>
   </div>
 
   <div class="cam-bar">
-    <button class="cam-btn" data-cam="overview">Overview</button>
-    <button class="cam-btn" data-cam="ridge">Ridge Crest</button>
+    <button class="cam-btn" data-cam="zone2" style="background:#e6f0eb;border-color:#1f6f54;color:#144d39">Zone 02 Dome</button>
+    <button class="cam-btn" data-cam="twin">Twin-Zone</button>
+    <button class="cam-btn" data-cam="overview">Zone 03</button>
     <button class="cam-btn" data-cam="valleypark">Valley Park</button>
-    <button class="cam-btn" data-cam="lookout">South Lookout</button>
     <button class="cam-btn" data-cam="ibrahim">Hill A Context</button>
   </div>
 </header>
@@ -557,6 +636,8 @@ html_template = r'''<!DOCTYPE html>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#9e8d74"></span>61 Dry-Stone Walls 3D</span><input type="checkbox" id="lyr-walls" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#3f6e42;border-radius:50%"></span>342 Native Trees 3D</span><input type="checkbox" id="lyr-trees" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#2b7bba"></span>10 m Contours &amp; Wadis</span><input type="checkbox" id="lyr-contours" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d9b578"></span>Zone 02 Retopology (396 Quads)</span><input type="checkbox" id="lyr-z2" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#6d5846"></span>Zone 02 Plots &amp; Courts (133 3D)</span><input type="checkbox" id="lyr-z2b" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d6825c"></span>Ibrahim Hill A Context (398 3D)</span><input type="checkbox" id="lyr-ibrahim" checked></label>
 
     <div class="sec-title"><span>3 Age-Based Trails (Click for 5m Profile)</span></div>
@@ -704,6 +785,8 @@ const G = {
   trees: new THREE.Group(),
   contours: new THREE.Group(),
   ibrahim: new THREE.Group(),
+  z2: new THREE.Group(),
+  z2b: new THREE.Group(),
 };
 Object.values(G).forEach(g => world.add(g));
 G.strip.visible = false;
@@ -958,6 +1041,81 @@ if (ibVerts.length) {
 }
 DATA.ib_bridges.forEach(br => G.ibrahim.add(makeLine(br, '#8c3a14', 1.0)));
 
+// 12B. ZONE 02 URBAN RETOPOLOGY (396 3x3 DEM-Draped Quads + 14 Poles + 4 Connectors + 133 3D Buildings + 11 Courts!)
+const Z2_ROLE_COLS = {
+  'Eastern Dome Crown & Courts (830–851 m)':        '#e2c88d',
+  'Terraced Hillside Residential (Mohammed Plots)': '#d9b578',
+  'Western Spur Ridge Terraces':                    '#a8c790',
+  'Olive & Agricultural Terraces':                  '#95b874',
+  'Wadi Drainage Buffer & Greenway':                '#85b8c8',
+  'Conservation Forest (Protected Steep Slope)':    '#5f7a68',
+};
+(DATA.z2_quads || []).forEach(q => {
+  const col = Z2_ROLE_COLS[q.role] || '#7a9480';
+  const qm = makeDrapedQuad(q, col, 0.86, '#2b3a34', 0.0);
+  qm.children[0].userData = { title: `Zone 02 Quad ${q.id}`, desc: `${q.role}<br>Elevation: ${q.el} m • Slope: ${q.slp}%` };
+  pickables.push(qm.children[0]);
+  G.z2.add(qm);
+  if (q.strip) {
+    const scol = (q.mp === 29 || q.mp === 30 || q.mp === 39) ? '#e89d41' : '#f5d28b';
+    G.strip.add(makeDrapedQuad(q, scol, 0.92, '#4a3519', 0.8));
+  }
+});
+(DATA.z2_poles || []).forEach(pl => {
+  const col = pl.val === 5 ? '#b91c1c' : '#15803d';
+  const m = new THREE.Mesh(poleGeo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, emissive: col, emissiveIntensity: 0.25 }));
+  m.position.set(pl.p[0], pl.p[1], pl.p[2]);
+  m.userData = { title: `Zone 02 • ${pl.type} (${pl.id})`, desc: `${pl.name}<br>${pl.name_ar}<br>Elevation: ${pl.el} m` };
+  pickables.push(m);
+  G.z2.add(m);
+});
+const Z2_CONN_COLS = { 'Z2-C1': '#15803d', 'Z2-C2': '#d97706', 'Z2-C3': '#ea580c', 'Z2-C4': '#0284c7' };
+(DATA.z2_conns || []).forEach(cn => {
+  const vecs = cn.pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+  if (vecs.length < 2) return;
+  const curve = new THREE.CatmullRomCurve3(vecs);
+  const col = Z2_CONN_COLS[cn.code] || '#15803d';
+  const m = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, Math.min(260, vecs.length * 2), 2.8, 7, false),
+    new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, emissive: col, emissiveIntensity: 0.16 })
+  );
+  m.userData = { title: `${cn.code} • ${cn.name_ar}`, desc: `${cn.name_en}<br>Length: ${cn.len} m • Avg Grade: ${cn.avg_g}% (Max ${cn.max_g}%)` };
+  pickables.push(m);
+  G.z2.add(m);
+});
+(DATA.z2_removed || []).forEach(pts => G.z2.add(makeLine(pts, '#dc2626', 0.82, true)));
+
+// Zone 02 Mohammed 133 Proposed 3D Buildings (merged for 60 FPS!) + 11 Courts
+const z2bVerts = [];
+(DATA.z2_bldgs || []).forEach(b => {
+  const pts = b.pts; const n = pts.length;
+  if (n < 3) return;
+  const baseY = Math.min(...pts.map(p => p[1])) - 1.5;
+  const topY  = Math.max(...pts.map(p => p[1])) + b.h * 1.45;
+  for (let i = 1; i < n - 1; i++) z2bVerts.push(pts[0][0], topY, pts[0][2], pts[i][0], topY, pts[i][2], pts[i+1][0], topY, pts[i+1][2]);
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], bb = pts[(i+1)%n];
+    z2bVerts.push(a[0], baseY, a[2], bb[0], baseY, bb[2], bb[0], topY, bb[2]);
+    z2bVerts.push(a[0], baseY, a[2], bb[0], topY, bb[2], a[0], topY, a[2]);
+  }
+});
+if (z2bVerts.length) {
+  const z2bGeo = new THREE.BufferGeometry();
+  z2bGeo.setAttribute('position', new THREE.Float32BufferAttribute(z2bVerts, 3));
+  z2bGeo.computeVertexNormals();
+  const z2bMesh = new THREE.Mesh(z2bGeo, new THREE.MeshStandardMaterial({ color: '#9c866d', roughness: 0.8, side: THREE.DoubleSide }));
+  z2bMesh.castShadow = true; z2bMesh.receiveShadow = true;
+  z2bMesh.userData = { title: 'Zone 02 • Mohammed Hillside Terraces (133 3D Buildings)', desc: 'Integrated with Zone 02 396-Quad Blender Urban Retopology (90.3 ha, 584–851 m)' };
+  pickables.push(z2bMesh);
+  G.z2b.add(z2bMesh);
+}
+(DATA.z2_courts || []).forEach(ct => {
+  const cm = makeFlatPoly(ct.pts, '#fff4d4', 0.92, '#b91c1c');
+  cm.children[0].userData = { title: `Zone 02 Court • ${ct.name}`, desc: 'Neighborhood Plaza / Viewpoint Court' };
+  pickables.push(cm.children[0]);
+  G.z2b.add(cm);
+});
+
 // 13. Populate Sidebar Trail Cards & Live 5m Elevation Profile Drawer
 const trailList = document.getElementById('trail-list');
 let activeTrail = null;
@@ -1049,6 +1207,8 @@ bindToggle('lyr-bldgs', G.bldgs);
 bindToggle('lyr-walls', G.walls);
 bindToggle('lyr-trees', G.trees);
 bindToggle('lyr-contours', G.contours);
+bindToggle('lyr-z2', G.z2);
+bindToggle('lyr-z2b', G.z2b);
 bindToggle('lyr-ibrahim', G.ibrahim);
 
 document.getElementById('exag-slider').oninput = (e) => {
@@ -1078,6 +1238,8 @@ function flyTo(pos, tgt) {
 }
 
 const CAMS = {
+  zone2:      [[960, 780, 120],    [1020, 195, -960]],
+  twin:       [[-540, 1180, 1120], [520, 120, -480]],
   overview:   [[-420, 680, 920],   [-40, 45, 20]],
   ridge:      [[560, 420, -140],   [140, 155, -140]],
   valleypark: [[-820, 320, 460],   [-450, 10, 80]],
