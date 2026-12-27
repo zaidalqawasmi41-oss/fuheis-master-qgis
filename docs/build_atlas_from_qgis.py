@@ -672,7 +672,7 @@ html_template = r'''<!DOCTYPE html>
     <div class="brand-badge" style="width:44px;font-size:12px">Z1–3</div>
     <div>
       <h1>AL-FUHEIS • SEAMLESS 3-ZONE URBAN RETOPOLOGY 3D ATLAS</h1>
-      <small>Live from QGIS (EPSG:32636) • 927 Real Welded Cells • Ibrahim Zone 01 (270) + Zone 02 (369) + Zone 03 (288)</small>
+      <small>Live from QGIS (EPSG:32636) • 936 Real Welded Cells (0 T-Junctions) • Ibrahim Z1 (270) + Z2 (378) + Z3 (288)</small>
     </div>
   </div>
 
@@ -700,9 +700,9 @@ html_template = r'''<!DOCTYPE html>
       <input type="range" id="exag-slider" min="0.5" max="2.5" step="0.05" value="1.00" />
     </div>
 
-    <div class="sec-title">Seamless 3-Zone Retopology (927 Cells)</div>
+    <div class="sec-title">Seamless 3-Zone Retopology (936 Cells)</div>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#88c462"></span>Zone 03 Retopology (288 Quads)</span><input type="checkbox" id="lyr-quads" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d9b578"></span>Zone 02 Retopology (369 Quads)</span><input type="checkbox" id="lyr-z2" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d9b578"></span>Zone 02 Retopology (378 Quads)</span><input type="checkbox" id="lyr-z2" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#1e3a5f"></span>Zone 02 Retopology Streets (12/9/6/4m)</span><input type="checkbox" id="lyr-z2st" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#6d5846"></span>Zone 02 Plots &amp; Courts (133 3D)</span><input type="checkbox" id="lyr-z2b" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#e8c7b0"></span>Zone 01 Ibrahim Al-Qanater (270 Cells)</span><input type="checkbox" id="lyr-z1" checked></label>
