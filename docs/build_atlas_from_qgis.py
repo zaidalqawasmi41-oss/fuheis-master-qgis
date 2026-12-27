@@ -311,8 +311,8 @@ if os.path.exists(ib_gpkg):
     ids = None
 
 # Pack compact JSON payload directly from QGIS!
-# 2M. ZONE 02 URBAN RETOPOLOGY (396 Curved Quads + 14 Poles + 4 Connectors + 133 Buildings + 11 Courts!)
-z2_quads, z2_poles, z2_conns, z2_removed, z2_bldgs, z2_courts = [], [], [], [], [], []
+# 2M. ZONE 02 URBAN RETOPOLOGY (396 Curved Quads + 14 Poles + Retopology Street Network + 133 Buildings + 11 Courts!)
+z2_quads, z2_poles, z2_streets, z2_inters, z2_removed, z2_bldgs, z2_courts = [], [], [], [], [], [], []
 if os.path.exists(z2_ret_gpkg):
     z2r_ds = ogr.Open(z2_ret_gpkg)
     for f in z2r_ds.GetLayerByName('z2_retopo_mesh_quads'):
@@ -343,17 +343,27 @@ if os.path.exists(z2_ret_gpkg):
             'name_ar': f.GetField('name_ar'), 'el': round(float(f.GetField('elev_m') or 0), 1),
             'p': to_local(pt.x, pt.y, 5.2)
         })
-    for f in z2r_ds.GetLayerByName('z2_retopo_grade_connectors'):
-        g = wkt.loads(f.GetGeometryRef().ExportToWkt())
-        lns = geom_to_lines(g)
-        if not lns: continue
-        z2_conns.append({
-            'code': f.GetField('code'), 'name_ar': f.GetField('name_ar'), 'name_en': f.GetField('name_en'),
-            'lvl': f.GetField('level'), 'len': round(float(f.GetField('length_m') or 0), 0),
-            'avg_g': round(float(f.GetField('avg_grade_pct') or 0), 1),
-            'max_g': round(float(f.GetField('max_grade_pct') or 0), 1),
-            'pts': line_pts_3d(lns[0], z_off=2.8, step_m=10.0, max_pts=200)
-        })
+    if z2r_ds.GetLayerByName('z2_retopo_streets_centerlines'):
+        for f in z2r_ds.GetLayerByName('z2_retopo_streets_centerlines'):
+            g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+            for ln in geom_to_lines(g):
+                z2_streets.append({
+                    'id': f.GetField('street_id'), 'name_ar': f.GetField('name_ar'), 'name_en': f.GetField('name_en'),
+                    'tier': f.GetField('hierarchy'), 'row': round(float(f.GetField('row_width_m') or 6), 1),
+                    'len': round(float(f.GetField('length_m') or 0), 0),
+                    'avg_g': round(float(f.GetField('avg_grade_pct') or 0), 1),
+                    'max_g': round(float(f.GetField('max_grade_pct') or 0), 1),
+                    'pts': line_pts_3d(ln, z_off=2.9, step_m=10.0, max_pts=180)
+                })
+    if z2r_ds.GetLayerByName('z2_retopo_street_intersections'):
+        for f in z2r_ds.GetLayerByName('z2_retopo_street_intersections'):
+            g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+            for p in geom_to_polys(g):
+                z2_inters.append({
+                    'id': f.GetField('node_id'), 'kind': f.GetField('kind'),
+                    'name_ar': f.GetField('name_ar'), 'diam': round(float(f.GetField('diam_m') or 18), 0),
+                    'pts': poly_ring_3d(p, z_off=2.5, max_pts=14)
+                })
     for f in z2r_ds.GetLayerByName('z2_retopo_mesh_edges'):
         if f.GetField('status') == 'removed_steep_link':
             g = wkt.loads(f.GetGeometryRef().ExportToWkt())
@@ -407,7 +417,8 @@ atlas_data = {
     'ib_bridges': ib_bridges,
     'z2_quads': z2_quads,
     'z2_poles': z2_poles,
-    'z2_conns': z2_conns,
+    'z2_streets': z2_streets,
+    'z2_inters': z2_inters,
     'z2_removed': z2_removed,
     'z2_bldgs': z2_bldgs,
     'z2_courts': z2_courts,
@@ -415,7 +426,7 @@ atlas_data = {
 
 json_str = json.dumps(atlas_data, separators=(',', ':'), ensure_ascii=False)
 print(f'Exported real QGIS Web Atlas payload: {len(json_str)/1024:.1f} KB')
-print(f'  Z3 Quads={len(retopo_quads)}, Z2 Quads={len(z2_quads)}, Z2 Poles={len(z2_poles)}, Z2 Bldgs={len(z2_bldgs)}, IbrahimBldgs={len(ib_buildings)}')
+print(f'  Z3 Quads={len(retopo_quads)}, Z2 Quads={len(z2_quads)}, Z2 Streets={len(z2_streets)}, Z2 Plazas={len(z2_inters)}, IbrahimBldgs={len(ib_buildings)}')
 
 # =========================================================================
 # 3. WRITE SELF-CONTAINED INTERACTIVE 3D/2D THREE.JS WEB ATLAS (docs/index.html)
@@ -637,6 +648,7 @@ html_template = r'''<!DOCTYPE html>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#3f6e42;border-radius:50%"></span>342 Native Trees 3D</span><input type="checkbox" id="lyr-trees" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#2b7bba"></span>10 m Contours &amp; Wadis</span><input type="checkbox" id="lyr-contours" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d9b578"></span>Zone 02 Retopology (396 Quads)</span><input type="checkbox" id="lyr-z2" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#1e3a5f"></span>Zone 02 Retopology Streets (12/9/6/4m)</span><input type="checkbox" id="lyr-z2st" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#6d5846"></span>Zone 02 Plots &amp; Courts (133 3D)</span><input type="checkbox" id="lyr-z2b" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d6825c"></span>Ibrahim Hill A Context (398 3D)</span><input type="checkbox" id="lyr-ibrahim" checked></label>
 
@@ -786,6 +798,7 @@ const G = {
   contours: new THREE.Group(),
   ibrahim: new THREE.Group(),
   z2: new THREE.Group(),
+  z2st: new THREE.Group(),
   z2b: new THREE.Group(),
 };
 Object.values(G).forEach(g => world.add(g));
@@ -1069,21 +1082,37 @@ const Z2_ROLE_COLS = {
   pickables.push(m);
   G.z2.add(m);
 });
-const Z2_CONN_COLS = { 'Z2-C1': '#15803d', 'Z2-C2': '#d97706', 'Z2-C3': '#ea580c', 'Z2-C4': '#0284c7' };
-(DATA.z2_conns || []).forEach(cn => {
-  const vecs = cn.pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+// Zone 02 Retopology Street Network 3D (12m Primary Navy, 9m Secondary Amber, 6m Woonerf Green, 4m Stepped Stairs Crimson!)
+const Z2_ST_STYLE = {
+  'Primary Collector (12m)':       { col: '#1e3a5f', rad: 3.4 },
+  'Secondary Terrace Loop (9m)':   { col: '#d97706', rad: 2.5 },
+  'Local Shared / Woonerf (6m)':   { col: '#15803d', rad: 1.85 },
+  'Stepped Pedestrian Alley (4m)': { col: '#b91c1c', rad: 1.25 },
+};
+(DATA.z2_streets || []).forEach(st => {
+  const vecs = st.pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
   if (vecs.length < 2) return;
   const curve = new THREE.CatmullRomCurve3(vecs);
-  const col = Z2_CONN_COLS[cn.code] || '#15803d';
+  const sty = Z2_ST_STYLE[st.tier] || { col: '#334155', rad: 2.0 };
   const m = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, Math.min(260, vecs.length * 2), 2.8, 7, false),
-    new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, emissive: col, emissiveIntensity: 0.16 })
+    new THREE.TubeGeometry(curve, Math.min(220, Math.max(12, vecs.length * 2)), sty.rad, 6, false),
+    new THREE.MeshStandardMaterial({ color: sty.col, roughness: 0.45, emissive: sty.col, emissiveIntensity: 0.14 })
   );
-  m.userData = { title: `${cn.code} • ${cn.name_ar}`, desc: `${cn.name_en}<br>Length: ${cn.len} m • Avg Grade: ${cn.avg_g}% (Max ${cn.max_g}%)` };
+  m.userData = {
+    title: `${st.id} • ${st.name_ar}`,
+    desc: `${st.tier} (ROW ${st.row} m)<br>Length: ${st.len} m • Avg Grade: ${st.avg_g}% (Max ${st.max_g}%)`
+  };
   pickables.push(m);
-  G.z2.add(m);
+  G.z2st.add(m);
 });
-(DATA.z2_removed || []).forEach(pts => G.z2.add(makeLine(pts, '#dc2626', 0.82, true)));
+(DATA.z2_inters || []).forEach(nd => {
+  const isPlaza = nd.kind.includes('Plaza');
+  const m = makeFlatPoly(nd.pts, isPlaza ? '#fde68a' : '#bae6fd', 0.94, isPlaza ? '#9e2a1c' : '#0369a1');
+  m.children[0].userData = { title: `${nd.id} • ${nd.name_ar}`, desc: `${nd.kind} (Ø ${nd.diam} m)` };
+  pickables.push(m.children[0]);
+  G.z2st.add(m);
+});
+(DATA.z2_removed || []).forEach(pts => G.z2.add(makeLine(pts, '#dc2626', 0.72, true)));
 
 // Zone 02 Mohammed 133 Proposed 3D Buildings (merged for 60 FPS!) + 11 Courts
 const z2bVerts = [];
@@ -1208,6 +1237,7 @@ bindToggle('lyr-walls', G.walls);
 bindToggle('lyr-trees', G.trees);
 bindToggle('lyr-contours', G.contours);
 bindToggle('lyr-z2', G.z2);
+bindToggle('lyr-z2st', G.z2st);
 bindToggle('lyr-z2b', G.z2b);
 bindToggle('lyr-ibrahim', G.ibrahim);
 
