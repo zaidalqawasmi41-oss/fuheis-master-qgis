@@ -40,8 +40,8 @@ xs10 = gt10[0] + (np.arange(W10) + 0.5) * gt10[1]
 ys10 = gt10[3] + (np.arange(H10) + 0.5) * gt10[5]
 dem10_interp = RegularGridInterpolator((ys10[::-1], xs10), dem10[::-1, :], bounds_error=False, fill_value=600.0)
 
-# Also load high-res Zone 3 5m DEM & 3-category slope heat map!
-slp3_ds = gdal.Open(os.path.join(d_z3r, 'z3_slope_heat_3cat.tif'))
+# Load high-res All-3-Zones 5m 3-category slope heat map (Zones 01, 02 & 03!)
+slp3_ds = gdal.Open(os.path.join(d_base, 'Fuheis_All3Zones_Slope_HeatMap_3Cat.tif'))
 gts = slp3_ds.GetGeoTransform()
 slp3 = slp3_ds.ReadAsArray().astype(np.float64)
 Hs, Ws = slp3.shape
@@ -750,10 +750,10 @@ html_template = r'''<!DOCTYPE html>
 <button id="toggle-side-btn" title="Toggle panel">‹</button>
 
 <div id="slope-legend">
-  <h4>3-Category Slope Heat Map</h4>
-  <div class="leg-row"><span class="swatch" style="background:#f7d768"></span>Gentle 0–15% (8.4% • 5.95 ha)</div>
-  <div class="leg-row"><span class="swatch" style="background:#eb7328"></span>Moderate 15–40% (28.0% • 19.97 ha)</div>
-  <div class="leg-row"><span class="swatch" style="background:#9e1924"></span>Steep &gt;40% (63.6% • 45.28 ha)</div>
+  <h4>All-3-Zones Slope Heat Map (193.5 ha)</h4>
+  <div class="leg-row"><span class="swatch" style="background:#f7d768"></span>Gentle (لطيف) 0–15% / 0°–8.5° (10.9% • 21.1 ha)</div>
+  <div class="leg-row"><span class="swatch" style="background:#eb7328"></span>Moderate (متوسط) 15–40% / 8.5°–21.8° (35.2% • 68.2 ha)</div>
+  <div class="leg-row"><span class="swatch" style="background:#9e1924"></span>Steep (حاد) &gt;40% / &gt;21.8° (53.9% • 104.2 ha)</div>
 </div>
 
 <div id="bottom-card">
@@ -1433,9 +1433,11 @@ document.querySelectorAll('.pill').forEach(btn => {
 
     if (mode === 'slope') {
       cAttr.array.set(colorsSlope); cAttr.needsUpdate = true;
-      G.quads.visible = false; document.getElementById('lyr-quads').checked = false;
-      G.strip.visible = false; document.getElementById('lyr-strip').checked = false;
-      flyTo([-320, 820, 840], [-40, 50, 20]);
+      ['quads','strip','z1','z2','z2st','z2b','ibrahim'].forEach(k => {
+        if (G[k]) G[k].visible = false;
+        const cb = document.getElementById('lyr-' + k); if (cb) cb.checked = false;
+      });
+      flyTo(CAMS.twin[0], CAMS.twin[1]);
     } else if (mode === 'retopo') {
       cAttr.array.set(colorsRetopo); cAttr.needsUpdate = true;
       G.quads.visible = true; document.getElementById('lyr-quads').checked = true;
@@ -1448,9 +1450,12 @@ document.querySelectorAll('.pill').forEach(btn => {
       flyTo([-40, 1750, 35], [-40, 40, 25]);
     } else {
       cAttr.array.set(colorsPlan); cAttr.needsUpdate = true;
-      G.quads.visible = true; document.getElementById('lyr-quads').checked = true;
+      ['quads','z1','z2','z2st','z2b','ibrahim'].forEach(k => {
+        if (G[k]) G[k].visible = true;
+        const cb = document.getElementById('lyr-' + k); if (cb) cb.checked = true;
+      });
       G.strip.visible = false; document.getElementById('lyr-strip').checked = false;
-      flyTo(CAMS.overview[0], CAMS.overview[1]);
+      flyTo(CAMS.twin[0], CAMS.twin[1]);
     }
   };
 });
