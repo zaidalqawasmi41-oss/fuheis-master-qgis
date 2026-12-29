@@ -488,7 +488,10 @@ if os.path.exists(bh_gpkg):
                     'lu': f.GetField('land_use'),
                     'tier': f.GetField('tier_code'),
                     'fl': int(f.GetField('floors') or 1),
+                    'fl_up': int(f.GetField('floors_above_road') or 1),
+                    'fl_dn': int(f.GetField('floors_downslope') or 0),
                     'h': round(float(f.GetField('height_m') or 4.0), 1),
+                    'h_up': round(float(f.GetField('upslope_h_m') or 4.0), 1),
                     'max_h': round(float(f.GetField('max_allowed_m') or 4.5), 1),
                     'slp': round(float(f.GetField('slope_pct') or 0.0), 1),
                     'el': round(float(f.GetField('elev_m') or 600.0), 1),
@@ -785,12 +788,12 @@ html_template = r'''<!DOCTYPE html>
 </div>
 
 <div id="height-legend" style="position:fixed;top:76px;right:12px;z-index:15;background:var(--panel-bg);backdrop-filter:blur(10px);border:1px solid var(--panel-border);border-radius:10px;padding:10px 12px;display:none;box-shadow:0 6px 20px rgba(0,0,0,0.16);font-size:11px;">
-  <h4 style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.7px;color:var(--accent);margin-bottom:6px;">Skyline-Safe Heights • 0/557 Breaches</h4>
-  <div class="leg-row"><span class="swatch" style="background:#9b2c2c"></span><b>H4</b> • Lower Basin Core: 3–4F (10–13.5 m)</div>
-  <div class="leg-row"><span class="swatch" style="background:#ea580c"></span><b>H3</b> • Mid-Slope Terraces: 2–3F (6.8–9.8 m)</div>
-  <div class="leg-row"><span class="swatch" style="background:#eab308"></span><b>H2</b> • Upper Shoulder: 1–2F (4.0–6.8 m)</div>
-  <div class="leg-row"><span class="swatch" style="background:#0f766e"></span><b>H1</b> • Crest Crown &amp; Z3 Eco: 1F (≤4.2 m)</div>
-  <div class="leg-row"><span class="swatch" style="background:#cbd5cb"></span><b>H0</b> • Skyline Peak &amp; Steep &gt;40%: 0F</div>
+  <h4 style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.7px;color:var(--accent);margin-bottom:6px;">Slope-Stepped Heights • 0/557 Breaches</h4>
+  <div class="leg-row"><span class="swatch" style="background:#9b2c2c"></span><b>H4</b> • Steep 28–45%: 3–4F Stepped (10.5–14 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#ea580c"></span><b>H3</b> • Mod 15–28%: 2–3F Stepped (7.0–10.2 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#eab308"></span><b>H2</b> • Gentle 0–15%: 1–2F Low (4.0–6.8 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#0f766e"></span><b>H1</b> • Crowns &amp; Z3 Eco: 1F (≤4.2 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#cbd5cb"></span><b>H0</b> • Cliffs &gt;45% &amp; Peaks: 0F (No Build)</div>
 </div>
 
 <div id="bottom-card">
@@ -1325,13 +1328,14 @@ Object.assign(Z2_ROLE_COLS, Z2_MASTER_COLS);
 (DATA.ib_streets || []).forEach(pts => G.z1.add(makeLine(pts, '#1f2937', 0.88)));
 (DATA.master_seams || []).forEach(pts => G.z1.add(makeLine(pts, '#111827', 0.95, true)));
 
-// 12D. ALL-3-ZONES SKYLINE-PROTECTED BUILDING HEIGHTS 3D LAYER (557 Buildings • 0 Breaches!)
+// 12D. ALL-3-ZONES SLOPE-PROPORTIONAL STEPPED HEIGHTS 3D LAYER (Steeper Slope = Taller Valley Face • 0 Breaches!)
 const H_TIER_COLS = { H4: '#9b2c2c', H3: '#ea580c', H2: '#eab308', H1: '#0f766e' };
 (DATA.heights_bldgs || []).forEach(b => {
   const col = H_TIER_COLS[b.tier] || '#64748b';
+  const stepTxt = b.fl_dn > 0 ? `${b.fl_up}F street + ${b.fl_dn}F valley terrace` : `${b.fl_up}F above ground`;
   const m = makeExtrudedBox(b.pts, Math.max(2.8, b.h * 1.45), col, {
-    title: `${b.id} • ${b.zone} (${b.tier} • Skyline Safe)`,
-    desc: `<b>${b.fl} Floors • ${b.h} m</b> (Roof: ${b.roof} m)<br><b>✓ ${b.clr} m below natural mountain crest</b><br>Use: ${b.lu} • Slope: ${b.slp}%`
+    title: `${b.id} • ${b.zone} (${b.tier} • Slope ${b.slp}%)`,
+    desc: `<b>${b.fl} Floors (${b.h} m valley face)</b><br>${stepTxt} (Roof: ${b.roof} m)<br><b>✓ ${b.clr} m below natural mountain crest</b>`
   });
   if (m) G.heights.add(m);
 });
