@@ -24,6 +24,7 @@ z2_wrk_gpkg = os.path.join(d_z2, 'Zone02_Mohammed_work.gpkg')
 z2_rev_gpkg = os.path.join(d_z2, 'Zone02_Mohammed_review.gpkg')
 ib_gpkg  = os.path.join(d_ib, 'Ibrahim_Fuheis_v6.gpkg')
 m_ret_gpkg = os.path.join(hub, 'Fuheis_All3Zones_Seamless_Retopology.gpkg')
+bh_gpkg = os.path.join(hub, 'Fuheis_All3Zones_Building_Heights.gpkg')
 
 # =========================================================================
 # 1. BUILD REAL 3D TERRAIN GRID FROM COPERNICUS DEM (COVERS ZONE 3 + IBRAHIM HILL A!)
@@ -472,6 +473,29 @@ if os.path.exists(m_ret_gpkg):
     retopo_quads = retopo_quads_seam
     z2_quads = z2_quads_seam
 
+# 2N. All-3-Zones Regulated Building Heights (557 structures • H1..H4!)
+heights_bldgs = []
+if os.path.exists(bh_gpkg):
+    bh_ds = ogr.Open(bh_gpkg)
+    for f in bh_ds.GetLayerByName('all3zones_buildings_heights'):
+        g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+        for p in geom_to_polys(g):
+            pts = poly_ring_3d(p, z_off=0.0, max_pts=8)
+            if len(pts) >= 3:
+                heights_bldgs.append({
+                    'id': f.GetField('bldg_id'),
+                    'zone': f.GetField('zone_id'),
+                    'lu': f.GetField('land_use'),
+                    'tier': f.GetField('tier_code'),
+                    'fl': int(f.GetField('floors') or 1),
+                    'h': round(float(f.GetField('height_m') or 4.0), 1),
+                    'max_h': round(float(f.GetField('max_allowed_m') or 4.5), 1),
+                    'slp': round(float(f.GetField('slope_pct') or 0.0), 1),
+                    'el': round(float(f.GetField('elev_m') or 600.0), 1),
+                    'pts': pts
+                })
+    bh_ds = None
+
 atlas_data = {
     'origin': [OX, OY, OZ],
     'terrain': {
@@ -508,6 +532,7 @@ atlas_data = {
     'z2_removed': z2_removed,
     'z2_bldgs': z2_bldgs,
     'z2_courts': z2_courts,
+    'heights_bldgs': heights_bldgs,
 }
 
 json_str = json.dumps(atlas_data, separators=(',', ':'), ensure_ascii=False)
@@ -700,6 +725,7 @@ html_template = r'''<!DOCTYPE html>
 
   <div class="mode-pills" id="mode-pills">
     <button class="pill active" data-mode="plan">3D Plan</button>
+    <button class="pill" data-mode="heights">Heights (H0–H4)</button>
     <button class="pill" data-mode="slope">Slope Heat Map</button>
     <button class="pill" data-mode="retopo">Sheet 25 Poles</button>
     <button class="pill" data-mode="top2d">2D Top Plan</button>
@@ -754,6 +780,15 @@ html_template = r'''<!DOCTYPE html>
   <div class="leg-row"><span class="swatch" style="background:#f7d768"></span>Gentle (لطيف) 0–15% / 0°–8.5° (10.9% • 21.1 ha)</div>
   <div class="leg-row"><span class="swatch" style="background:#eb7328"></span>Moderate (متوسط) 15–40% / 8.5°–21.8° (35.2% • 68.2 ha)</div>
   <div class="leg-row"><span class="swatch" style="background:#9e1924"></span>Steep (حاد) &gt;40% / &gt;21.8° (53.9% • 104.2 ha)</div>
+</div>
+
+<div id="height-legend" style="position:fixed;top:76px;right:12px;z-index:15;background:var(--panel-bg);backdrop-filter:blur(10px);border:1px solid var(--panel-border);border-radius:10px;padding:10px 12px;display:none;box-shadow:0 6px 20px rgba(0,0,0,0.16);font-size:11px;">
+  <h4 style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.7px;color:var(--accent);margin-bottom:6px;">Building Heights by Zone (557 Bldgs)</h4>
+  <div class="leg-row"><span class="swatch" style="background:#9b2c2c"></span><b>H4</b> • Z1 Core: 3–4F (10.5–14.0 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#ea580c"></span><b>H3</b> • Z1/Z2 Dome: 2–3F (7.0–10.5 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#eab308"></span><b>H2</b> • Z2 Terraces: 1–2F (4.0–7.5 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#0f766e"></span><b>H1</b> • Z3 Eco Only: 1F (3.2–4.5 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#cbd5cb"></span><b>H0</b> • Steep &gt;40%: 0F (No Build)</div>
 </div>
 
 <div id="bottom-card">
@@ -892,9 +927,11 @@ const G = {
   z2: new THREE.Group(),
   z2st: new THREE.Group(),
   z2b: new THREE.Group(),
+  heights: new THREE.Group(),
 };
 Object.values(G).forEach(g => world.add(g));
 G.strip.visible = false;
+G.heights.visible = false;
 
 const pickables = [];
 
@@ -1286,6 +1323,17 @@ Object.assign(Z2_ROLE_COLS, Z2_MASTER_COLS);
 (DATA.ib_streets || []).forEach(pts => G.z1.add(makeLine(pts, '#1f2937', 0.88)));
 (DATA.master_seams || []).forEach(pts => G.z1.add(makeLine(pts, '#111827', 0.95, true)));
 
+// 12D. ALL-3-ZONES REGULATED BUILDING HEIGHTS 3D LAYER (557 Buildings colored by H1..H4!)
+const H_TIER_COLS = { H4: '#9b2c2c', H3: '#ea580c', H2: '#eab308', H1: '#0f766e' };
+(DATA.heights_bldgs || []).forEach(b => {
+  const col = H_TIER_COLS[b.tier] || '#64748b';
+  const m = makeExtrudedBox(b.pts, Math.max(3.2, b.h * 1.45), col, {
+    title: `${b.id} • ${b.zone} (${b.tier})`,
+    desc: `<b>${b.fl} Floors • ${b.h} m</b> (Max Cap: ${b.max_h} m)<br>Use: ${b.lu} • Slope: ${b.slp}% • Elev: ${b.el} m`
+  });
+  if (m) G.heights.add(m);
+});
+
 // 13. Populate Sidebar Trail Cards & Live 5m Elevation Profile Drawer
 const trailList = document.getElementById('trail-list');
 let activeTrail = null;
@@ -1430,8 +1478,21 @@ document.querySelectorAll('.pill').forEach(btn => {
     const mode = btn.dataset.mode;
     const cAttr = terrGeo.attributes.color;
     document.getElementById('slope-legend').style.display = (mode === 'slope') ? 'block' : 'none';
+    document.getElementById('height-legend').style.display = (mode === 'heights') ? 'block' : 'none';
+    G.heights.visible = (mode === 'heights');
 
-    if (mode === 'slope') {
+    if (mode === 'heights') {
+      cAttr.array.set(colorsRetopo); cAttr.needsUpdate = true;
+      ['quads','z1','z2','z2st'].forEach(k => {
+        if (G[k]) G[k].visible = true;
+        const cb = document.getElementById('lyr-' + k); if (cb) cb.checked = true;
+      });
+      ['ibrahim','z2b','bldgs','kiosks','strip'].forEach(k => {
+        if (G[k]) G[k].visible = false;
+        const cb = document.getElementById('lyr-' + k); if (cb) cb.checked = false;
+      });
+      flyTo([960, 740, 420], [580, 145, -520]);
+    } else if (mode === 'slope') {
       cAttr.array.set(colorsSlope); cAttr.needsUpdate = true;
       ['quads','strip','z1','z2','z2st','z2b','ibrahim'].forEach(k => {
         if (G[k]) G[k].visible = false;
@@ -1450,7 +1511,7 @@ document.querySelectorAll('.pill').forEach(btn => {
       flyTo([-40, 1750, 35], [-40, 40, 25]);
     } else {
       cAttr.array.set(colorsPlan); cAttr.needsUpdate = true;
-      ['quads','z1','z2','z2st','z2b','ibrahim'].forEach(k => {
+      ['quads','z1','z2','z2st','z2b','ibrahim','bldgs','kiosks'].forEach(k => {
         if (G[k]) G[k].visible = true;
         const cb = document.getElementById('lyr-' + k); if (cb) cb.checked = true;
       });
