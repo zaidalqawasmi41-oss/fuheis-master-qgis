@@ -224,7 +224,7 @@ for f in des_ds.GetLayerByName('trails_by_difficulty'):
         'prof': samples_by_trail.get(code, [])[::2]  # every 10m for crisp fast SVG chart
     })
 
-# 2F. 12 Seating Lounges (3D Decks + Clickable Info)
+# 2F. 14 Start/End & Mid Seating Lounges (3D Decks + Clickable Info) + 14 Distributed Eco-Kiosks!
 lounges = []
 l_meta = {}
 for f in des_ds.GetLayerByName('seating_lounges_pts'):
@@ -232,20 +232,41 @@ for f in des_ds.GetLayerByName('seating_lounges_pts'):
         'name_ar': f.GetField('name_ar'),
         'name_en': f.GetField('name_en'),
         'lvl': f.GetField('trail_level'),
-        'age': f.GetField('age_group') if f.GetFieldIndex('age_group') >= 0 else '',
+        'role': f.GetField('position_role') if f.GetFieldIndex('position_role') >= 0 else 'Rest Lounge',
+        'served': f.GetField('trails_served') if f.GetFieldIndex('trails_served') >= 0 else '',
         'seats': int(f.GetField('capacity') or 16) if f.GetFieldIndex('capacity') >= 0 else 16,
     }
 for f in des_ds.GetLayerByName('seating_lounges'):
     g = wkt.loads(f.GetGeometryRef().ExportToWkt())
     code = f.GetField('code')
     c = g.centroid
-    info = l_meta.get(code, {'name_ar': code, 'name_en': code, 'lvl': 'Easy', 'seats': 16})
+    info = l_meta.get(code, {'name_ar': code, 'name_en': code, 'lvl': 'Easy', 'role': 'Rest Lounge', 'served': '', 'seats': 16})
     for p in geom_to_polys(g):
         lounges.append({
             'code': code, 'name_ar': info['name_ar'], 'name_en': info['name_en'],
-            'lvl': info['lvl'], 'el': round(z_at(c.x, c.y), 1),
+            'lvl': info['lvl'], 'role': info['role'], 'served': info['served'], 'seats': info['seats'],
+            'el': round(z_at(c.x, c.y), 1),
             'c': to_local(c.x, c.y, 4.0), 'pts': poly_ring_3d(p, z_off=0.0, max_pts=12)
         })
+
+kiosks = []
+if des_ds.GetLayerByName('trail_kiosks') is not None:
+    for f in des_ds.GetLayerByName('trail_kiosks'):
+        g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+        c = g.centroid
+        for p in geom_to_polys(g):
+            kiosks.append({
+                'code': f.GetField('code'),
+                'trail': f.GetField('trail_code'),
+                'lvl': f.GetField('trail_level'),
+                'name_ar': f.GetField('name_ar'),
+                'name_en': f.GetField('name_en'),
+                'ktype': f.GetField('kiosk_type'),
+                'h': round(float(f.GetField('height_m') or 3.2), 1),
+                'el': round(z_at(c.x, c.y), 1),
+                'c': to_local(c.x, c.y, 4.2),
+                'pts': poly_ring_3d(p, z_off=0.0, max_pts=8)
+            })
 
 # 2G. 8 Eco-Facilities (3D Buildings) + Valley Park Pavilions
 buildings_z3 = []
@@ -469,6 +490,7 @@ atlas_data = {
     'removed': removed_links,
     'trails': trails,
     'lounges': lounges,
+    'kiosks': kiosks,
     'buildings_z3': buildings_z3,
     'vpark': vpark_zones,
     'walls': dry_walls,
@@ -713,7 +735,8 @@ html_template = r'''<!DOCTYPE html>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#e89d41"></span>Sheet 25 Amber Strip</span><input type="checkbox" id="lyr-strip"></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#16a34a"></span>3 Age-Based Hiking Trails</span><input type="checkbox" id="lyr-trails" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#dc2626"></span>Removed Steep Links (≥45%)</span><input type="checkbox" id="lyr-removed" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d4a96a"></span>12 Seating Lounges 3D</span><input type="checkbox" id="lyr-lounges" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#7c3aed"></span>14 Trail Eco-Kiosks 3D (أكشاك)</span><input type="checkbox" id="lyr-kiosks" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d4a96a"></span>14 Start/End Lounges 3D (استراحات)</span><input type="checkbox" id="lyr-lounges" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#c45123"></span>8 Eco-Facilities &amp; Pavilions 3D</span><input type="checkbox" id="lyr-bldgs" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#9e8d74"></span>61 Dry-Stone Walls 3D</span><input type="checkbox" id="lyr-walls" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#3f6e42;border-radius:50%"></span>342 Native Trees 3D</span><input type="checkbox" id="lyr-trees" checked></label>
@@ -738,9 +761,9 @@ html_template = r'''<!DOCTYPE html>
     <div class="kpi"><strong>71.2 ha</strong><span>Zone 03 Relief (517–737 m)</span></div>
     <div class="kpi"><strong>288 Quads</strong><span>Median Corner 89.6° (All-Quad)</span></div>
     <div class="kpi"><strong>5.95 ha</strong><span>Valley Park (حديقة الوادي)</span></div>
-    <div class="kpi"><strong>12 Lounges</strong><span>Shaded Rest Decks (4–80+ yrs)</span></div>
-    <div class="kpi"><strong>61 Walls</strong><span>Dry-Stone Muretti a Secco 3D</span></div>
-    <div class="kpi"><strong>880 Pts</strong><span>5 m Trail Grade Test Stations</span></div>
+    <div class="kpi"><strong>14 Lounges</strong><span>Start/End &amp; Mid Rests (391 seats)</span></div>
+    <div class="kpi"><strong>14 Kiosks</strong><span>Local Fuheis Eco-Kiosks (K01–K14)</span></div>
+    <div class="kpi"><strong>6 Trails</strong><span>Easy / Medium / Hard (3.47 km)</span></div>
   </div>
   <div id="profile-view">
     <div class="prof-head">
@@ -858,6 +881,7 @@ const G = {
   poles: new THREE.Group(),
   trails: new THREE.Group(),
   removed: new THREE.Group(),
+  kiosks: new THREE.Group(),
   lounges: new THREE.Group(),
   bldgs: new THREE.Group(),
   walls: new THREE.Group(),
@@ -1039,14 +1063,35 @@ DATA.trails.forEach(tr => {
   G.trails.add(m);
 });
 
-// 9. 12 Seating Lounges 3D + 8 Eco-Facilities + Valley Park Pavilions
+// 9. 14 Start/End & Mid Seating Lounges 3D + 14 Distributed Eco-Kiosks 3D + 8 Eco-Facilities
 DATA.lounges.forEach(lg => {
-  const col = lg.lvl === 'Easy' ? '#f5e6c4' : (lg.lvl === 'Medium' ? '#f7d59c' : '#f2c4c4');
-  const m = makeExtrudedBox(lg.pts, 3.2, col, {
+  const isSE = (lg.role || '').includes('Start') || (lg.role || '').includes('End');
+  const col = isSE ? '#fef08a' : (lg.lvl === 'Easy' ? '#f5e6c4' : (lg.lvl === 'Medium' ? '#f7d59c' : '#f2c4c4'));
+  const m = makeExtrudedBox(lg.pts, isSE ? 3.8 : 3.0, col, {
     title: `${lg.code} • ${lg.name_ar}`,
-    desc: `${lg.name_en}<br>Trail Level: ${lg.lvl} • Elevation: ${lg.el} m`
+    desc: `${lg.name_en}<br><b>${lg.role || 'Rest Lounge'}</b> (${lg.served || lg.lvl})<br>Capacity: ${lg.seats || 20} seats • Elevation: ${lg.el} m`
   });
   if (m) G.lounges.add(m);
+});
+
+const kioskBeaconGeo = new THREE.BoxGeometry(5.2, 1.4, 4.2);
+const kioskBeaconMat = new THREE.MeshStandardMaterial({ color: '#c4b5fd', roughness: 0.35, emissive: '#6d28d9', emissiveIntensity: 0.25 });
+(DATA.kiosks || []).forEach(kk => {
+  const m = makeExtrudedBox(kk.pts, (kk.h || 3.2) * 1.45, '#7c3aed', {
+    title: `${kk.code} • ${kk.name_ar}`,
+    desc: `${kk.name_en}<br>Type: ${kk.ktype} • Trail: <b>${kk.trail}</b> (${kk.lvl})<br>4.5 × 3.5 m Eco-Kiosk • Elevation: ${kk.el} m`
+  });
+  if (m) G.kiosks.add(m);
+  if (kk.c) {
+    const cap = new THREE.Mesh(kioskBeaconGeo, kioskBeaconMat);
+    cap.position.set(kk.c[0], kk.c[1] + 2.2, kk.c[2]);
+    cap.userData = {
+      title: `${kk.code} • ${kk.name_ar}`,
+      desc: `${kk.name_en}<br>Type: ${kk.ktype} • Trail: <b>${kk.trail}</b> (${kk.lvl})<br>Elevation: ${kk.el} m`
+    };
+    pickables.push(cap);
+    G.kiosks.add(cap);
+  }
 });
 
 DATA.buildings_z3.forEach(b => {
@@ -1327,6 +1372,7 @@ bindToggle('lyr-poles', G.poles);
 bindToggle('lyr-strip', G.strip);
 bindToggle('lyr-trails', G.trails);
 bindToggle('lyr-removed', G.removed);
+bindToggle('lyr-kiosks', G.kiosks);
 bindToggle('lyr-lounges', G.lounges);
 bindToggle('lyr-bldgs', G.bldgs);
 bindToggle('lyr-walls', G.walls);
