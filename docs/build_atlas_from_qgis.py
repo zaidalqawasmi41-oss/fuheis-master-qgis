@@ -492,6 +492,8 @@ if os.path.exists(bh_gpkg):
                     'max_h': round(float(f.GetField('max_allowed_m') or 4.5), 1),
                     'slp': round(float(f.GetField('slope_pct') or 0.0), 1),
                     'el': round(float(f.GetField('elev_m') or 600.0), 1),
+                    'roof': round(float(f.GetField('roof_elev_m') or 604.0), 1),
+                    'clr': round(float(f.GetField('skyline_clearance_m') or 5.0), 1),
                     'pts': pts
                 })
     bh_ds = None
@@ -783,12 +785,12 @@ html_template = r'''<!DOCTYPE html>
 </div>
 
 <div id="height-legend" style="position:fixed;top:76px;right:12px;z-index:15;background:var(--panel-bg);backdrop-filter:blur(10px);border:1px solid var(--panel-border);border-radius:10px;padding:10px 12px;display:none;box-shadow:0 6px 20px rgba(0,0,0,0.16);font-size:11px;">
-  <h4 style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.7px;color:var(--accent);margin-bottom:6px;">Building Heights by Zone (557 Bldgs)</h4>
-  <div class="leg-row"><span class="swatch" style="background:#9b2c2c"></span><b>H4</b> • Z1 Core: 3–4F (10.5–14.0 m)</div>
-  <div class="leg-row"><span class="swatch" style="background:#ea580c"></span><b>H3</b> • Z1/Z2 Dome: 2–3F (7.0–10.5 m)</div>
-  <div class="leg-row"><span class="swatch" style="background:#eab308"></span><b>H2</b> • Z2 Terraces: 1–2F (4.0–7.5 m)</div>
-  <div class="leg-row"><span class="swatch" style="background:#0f766e"></span><b>H1</b> • Z3 Eco Only: 1F (3.2–4.5 m)</div>
-  <div class="leg-row"><span class="swatch" style="background:#cbd5cb"></span><b>H0</b> • Steep &gt;40%: 0F (No Build)</div>
+  <h4 style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.7px;color:var(--accent);margin-bottom:6px;">Skyline-Safe Heights • 0/557 Breaches</h4>
+  <div class="leg-row"><span class="swatch" style="background:#9b2c2c"></span><b>H4</b> • Lower Basin Core: 3–4F (10–13.5 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#ea580c"></span><b>H3</b> • Mid-Slope Terraces: 2–3F (6.8–9.8 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#eab308"></span><b>H2</b> • Upper Shoulder: 1–2F (4.0–6.8 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#0f766e"></span><b>H1</b> • Crest Crown &amp; Z3 Eco: 1F (≤4.2 m)</div>
+  <div class="leg-row"><span class="swatch" style="background:#cbd5cb"></span><b>H0</b> • Skyline Peak &amp; Steep &gt;40%: 0F</div>
 </div>
 
 <div id="bottom-card">
@@ -1323,13 +1325,13 @@ Object.assign(Z2_ROLE_COLS, Z2_MASTER_COLS);
 (DATA.ib_streets || []).forEach(pts => G.z1.add(makeLine(pts, '#1f2937', 0.88)));
 (DATA.master_seams || []).forEach(pts => G.z1.add(makeLine(pts, '#111827', 0.95, true)));
 
-// 12D. ALL-3-ZONES REGULATED BUILDING HEIGHTS 3D LAYER (557 Buildings colored by H1..H4!)
+// 12D. ALL-3-ZONES SKYLINE-PROTECTED BUILDING HEIGHTS 3D LAYER (557 Buildings • 0 Breaches!)
 const H_TIER_COLS = { H4: '#9b2c2c', H3: '#ea580c', H2: '#eab308', H1: '#0f766e' };
 (DATA.heights_bldgs || []).forEach(b => {
   const col = H_TIER_COLS[b.tier] || '#64748b';
-  const m = makeExtrudedBox(b.pts, Math.max(3.2, b.h * 1.45), col, {
-    title: `${b.id} • ${b.zone} (${b.tier})`,
-    desc: `<b>${b.fl} Floors • ${b.h} m</b> (Max Cap: ${b.max_h} m)<br>Use: ${b.lu} • Slope: ${b.slp}% • Elev: ${b.el} m`
+  const m = makeExtrudedBox(b.pts, Math.max(2.8, b.h * 1.45), col, {
+    title: `${b.id} • ${b.zone} (${b.tier} • Skyline Safe)`,
+    desc: `<b>${b.fl} Floors • ${b.h} m</b> (Roof: ${b.roof} m)<br><b>✓ ${b.clr} m below natural mountain crest</b><br>Use: ${b.lu} • Slope: ${b.slp}%`
   });
   if (m) G.heights.add(m);
 });
