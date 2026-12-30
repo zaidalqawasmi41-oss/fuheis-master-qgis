@@ -23,7 +23,7 @@ z2_wrk_gpkg = os.path.join(d_z2, 'Zone02_Mohammed_work.gpkg')
 z2_rev_gpkg = os.path.join(d_z2, 'Zone02_Mohammed_review.gpkg')
 z2_cs_gpkg  = os.path.join(d_z2, 'Zone02_Completed_Streets.gpkg')
 ib_gpkg  = os.path.join(d_ib, 'Ibrahim_Fuheis_v6.gpkg')
-bh_gpkg  = os.path.join(hub, 'Fuheis_All3Zones_Building_Heights.gpkg')
+bh_gpkg  = os.path.join(hub, 'Fuheis_All3Zones_Compliant_Buildings.gpkg')
 
 # =========================================================================
 # 1. REAL 3D TERRAIN GRID FROM COPERNICUS DEM (COVERS ZONES 01, 02 & 03!)
@@ -310,8 +310,8 @@ if os.path.exists(z2_rev_gpkg):
             z2_courts.append({'name': nm, 'pts': poly_ring_3d(p, z_off=2.0, max_pts=10)})
     z2v = None
 
-# 2F. All-3-Zones Slope-Proportional Stepped Building Heights (557 Buildings • 0 Skyline Breaches!)
-heights_bldgs = []
+# 2F. All-3-Zones 370 COMPLIANT Stepped Buildings (0 No-Build Violations • 0 Skyline Breaches!) + 187 Removed Audit
+heights_bldgs, removed_audit = [], []
 if os.path.exists(bh_gpkg):
     bh_ds = ogr.Open(bh_gpkg)
     for f in bh_ds.GetLayerByName('all3zones_buildings_heights'):
@@ -331,7 +331,28 @@ if os.path.exists(bh_gpkg):
                     'clr': round(float(f.GetField('skyline_clearance_m') or 5.0), 1),
                     'pts': pts
                 })
+    if bh_ds.GetLayerByName('removed_nobuild_buildings') is not None:
+        for f in bh_ds.GetLayerByName('removed_nobuild_buildings'):
+            g = wkt.loads(f.GetGeometryRef().ExportToWkt())
+            for p in geom_to_polys(g):
+                pts = poly_ring_3d(p, z_off=0.0, max_pts=6)
+                if len(pts) >= 3:
+                    removed_audit.append({
+                        'id': f.GetField('bldg_id'), 'zone': f.GetField('zone_id'),
+                        'slp': round(float(f.GetField('slope_pct') or 0.0), 1),
+                        'why': f.GetField('removal_reason'), 'pts': pts
+                    })
     bh_ds = None
+
+# Filter ib_buildings, z2_bldgs, buildings_z3, and kiosks to ONLY 100% compliant structures!
+compliant_ids = set(b['id'] for b in heights_bldgs)
+ib_buildings_clean = [b for b in heights_bldgs if b['zone'] == 'Zone 01']
+z2_bldgs_clean     = [b for b in heights_bldgs if b['zone'] == 'Zone 02']
+kiosks             = [k for k in kiosks if f"Z3-{k['code']}" in compliant_ids]
+buildings_z3_clean = [b for b in heights_bldgs if b['zone'] == 'Zone 03' and b['lu'] != 'trail_kiosk']
+ib_buildings = [{'h': b['h'], 'pts': b['pts']} for b in ib_buildings_clean]
+z2_bldgs     = [{'h': b['h'], 'pts': b['pts']} for b in z2_bldgs_clean]
+buildings_z3 = [{'name': b['id'], 'kind': b['lu'], 'h': b['h'], 'pts': b['pts']} for b in buildings_z3_clean]
 
 atlas_data = {
     'origin': [OX, OY, OZ],
@@ -352,6 +373,7 @@ atlas_data = {
     'ib_buildings': ib_buildings, 'ib_bridges': ib_bridges, 'ib_streets': ib_streets,
     'z2_bldgs': z2_bldgs, 'z2_streets': z2_streets, 'z2_new_streets': z2_new_streets, 'z2_courts': z2_courts,
     'heights_bldgs': heights_bldgs,
+    'removed_audit': removed_audit,
 }
 
 json_str = json.dumps(atlas_data, separators=(',', ':'), ensure_ascii=False)
@@ -516,7 +538,7 @@ html_template = r'''<!DOCTYPE html>
     <div class="brand-badge">Z1–3</div>
     <div>
       <h1>AL-FUHEIS • ALL-3-ZONES MASTER PLAN 3D ATLAS</h1>
-      <small>Live from QGIS (EPSG:32636) • 193.5 ha • Slope Heat Map • Skyline-Safe Heights (557 Bldgs) • Zone 03 Trails &amp; 14 Kiosks</small>
+      <small>Live from QGIS (EPSG:32636) • 193.5 ha • 370 Compliant Buildings (187 No-Build Removed • 0 Violations) • Slope &amp; Skyline Safe</small>
     </div>
   </div>
 
@@ -544,10 +566,11 @@ html_template = r'''<!DOCTYPE html>
       <input type="range" id="exag-slider" min="0.5" max="2.5" step="0.05" value="1.00" />
     </div>
 
-    <div class="sec-title">Zones 01 &amp; 02 Master Layers</div>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d6825c"></span>Zone 01 Ibrahim Buildings &amp; Bridges (398)</span><input type="checkbox" id="lyr-ibrahim" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#9c866d"></span>Zone 02 Mohammed Buildings &amp; Courts (133)</span><input type="checkbox" id="lyr-z2b" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#3b5e47"></span>Zones 01 &amp; 02 Proposed Streets</span><input type="checkbox" id="lyr-streets" checked></label>
+    <div class="sec-title">Zones 01 &amp; 02 Compliant Master Layers</div>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d6825c"></span>Zone 01 Compliant Buildings &amp; Bridges (226)</span><input type="checkbox" id="lyr-ibrahim" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#9c866d"></span>Zone 02 Compliant Buildings &amp; Courts (126)</span><input type="checkbox" id="lyr-z2b" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#16a34a"></span>Zones 01 &amp; 02 Completed Streets</span><input type="checkbox" id="lyr-streets" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#ff0033"></span>Show 187 Removed No-Build Audit</span><input type="checkbox" id="lyr-removed"></label>
 
     <div class="sec-title">Zone 03 Eco-Adventure &amp; Valley Park</div>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#16a34a"></span>6 Age-Based Hiking Trails (سهل/متوسط/صعب)</span><input type="checkbox" id="lyr-trails" checked></label>
@@ -573,22 +596,22 @@ html_template = r'''<!DOCTYPE html>
 </div>
 
 <div id="height-legend" class="float-legend">
-  <h4>Slope-Stepped Heights • 0/557 Breaches</h4>
-  <div class="leg-row"><span class="swatch" style="background:#9b2c2c"></span><b>H4</b> • Steep 28–45%: 3–4F Stepped (10.5–14 m)</div>
+  <h4>Compliant Heights • 370 Bldgs (0 Violations)</h4>
+  <div class="leg-row"><span class="swatch" style="background:#9b2c2c"></span><b>H4</b> • Buildable 28–40%: 3–4F Stepped (10.5–14 m)</div>
   <div class="leg-row"><span class="swatch" style="background:#ea580c"></span><b>H3</b> • Mod 15–28%: 2–3F Stepped (7.0–10.2 m)</div>
   <div class="leg-row"><span class="swatch" style="background:#eab308"></span><b>H2</b> • Gentle 0–15%: 1–2F Low (4.0–6.8 m)</div>
   <div class="leg-row"><span class="swatch" style="background:#0f766e"></span><b>H1</b> • Crowns &amp; Z3 Eco: 1F (≤4.2 m)</div>
-  <div class="leg-row"><span class="swatch" style="background:#cbd5cb"></span><b>H0</b> • Cliffs &gt;45% &amp; Peaks: 0F (No Build)</div>
+  <div class="leg-row"><span class="swatch" style="background:#cbd5cb"></span><b>H0</b> • Steep &gt;40% &amp; Wadis: 0F (187 Removed)</div>
 </div>
 
 <div id="bottom-card">
   <div id="kpi-view" class="kpi-grid">
-    <div class="kpi"><strong>193.5 ha</strong><span>All 3 Zones (Elev 516–851 m)</span></div>
-    <div class="kpi"><strong>557 Bldgs</strong><span>0 / 557 Skyline Breaches</span></div>
+    <div class="kpi"><strong>370 Kept</strong><span>100% Compliant (≤40% &amp; Flood-Free)</span></div>
+    <div class="kpi"><strong style="color:#b91c1c">187 Removed</strong><span>Cleared from &gt;40% Cliffs &amp; Wadis</span></div>
+    <div class="kpi"><strong>0 / 370</strong><span>Skyline Breaches Across All 3 Zones</span></div>
     <div class="kpi"><strong>5.95 ha</strong><span>Zone 03 Valley Park (حديقة الوادي)</span></div>
     <div class="kpi"><strong>14 Lounges</strong><span>Start/End &amp; Mid Rests (391 seats)</span></div>
-    <div class="kpi"><strong>14 Kiosks</strong><span>Local Fuheis Eco-Kiosks (K01–K14)</span></div>
-    <div class="kpi"><strong>6 Trails</strong><span>Easy / Medium / Hard (3.47 km)</span></div>
+    <div class="kpi"><strong>6.68 km</strong><span>Zone 02 Completed Unified Streets</span></div>
   </div>
   <div id="profile-view">
     <div class="prof-head">
@@ -710,9 +733,11 @@ const G = {
   z2b: new THREE.Group(),
   streets: new THREE.Group(),
   heights: new THREE.Group(),
+  removed: new THREE.Group(),
 };
 Object.values(G).forEach(g => world.add(g));
 G.heights.visible = false;
+G.removed.visible = false;
 
 const pickables = [];
 
@@ -929,6 +954,14 @@ const H_TIER_COLS = { H4: '#9b2c2c', H3: '#ea580c', H2: '#eab308', H1: '#0f766e'
   if (m) G.heights.add(m);
 });
 
+(DATA.removed_audit || []).forEach(r => {
+  const m = makeExtrudedBox(r.pts, 4.5, '#ff0033', {
+    title: `REMOVED • ${r.id} (${r.zone})`,
+    desc: `<b>No-Build Violation:</b> ${r.why}<br>Slope: ${r.slp}%`
+  });
+  if (m) { m.material.transparent = true; m.material.opacity = 0.65; G.removed.add(m); }
+});
+
 // 8. Sidebar Trail Cards & Live 5m Elevation Profile Drawer
 const trailList = document.getElementById('trail-list');
 function selectTrail(tr) {
@@ -986,6 +1019,7 @@ const bindToggle = (id, grp) => { const el = document.getElementById(id); if (el
 bindToggle('lyr-ibrahim', G.ibrahim);
 bindToggle('lyr-z2b', G.z2b);
 bindToggle('lyr-streets', G.streets);
+bindToggle('lyr-removed', G.removed);
 bindToggle('lyr-trails', G.trails);
 bindToggle('lyr-kiosks', G.kiosks);
 bindToggle('lyr-lounges', G.lounges);
