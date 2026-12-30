@@ -192,7 +192,7 @@
       <button class="pbtn active" data-preset="heritage">🏛 Fuheis Heritage</button>
       <button class="pbtn" data-preset="timber">🪵 Timber Eco-Park</button>
       <button class="pbtn" data-preset="cantilever">🏔 Cliff Cantilever</button>
-      <button class="pbtn" data-preset="minimal">🪨 Basalt Minimal</button>
+      <button class="pbtn" data-preset="solar">☀ Solar Eco-Tech</button>
     </div>
 
     <div class="sec">2. Procedural Walkways &amp; Stairs (ممرات وأدراج)</div>
@@ -237,6 +237,7 @@
       <input type="range" id="p-ribs" min="3" max="10" step="1" value="6" />
       <label class="trow"><span class="tleft"><span class="sw" style="background:#a16207"></span>Steep-Slope Guardrails (&gt;18%)</span><input type="checkbox" id="p-rails" checked></label>
       <label class="trow"><span class="tleft"><span class="sw" style="background:#78350f"></span>Arched Wadi Timber Bridges</span><input type="checkbox" id="p-bridges" checked></label>
+      <label class="trow"><span class="tleft"><span class="sw" style="background:#1d4ed8"></span>Solar Reserve PV Tracker Array</span><input type="checkbox" id="p-solar" checked></label>
     </div>
 
     <div class="sec">5. Procedural Biome Forest (DEM Rules)</div>
@@ -526,7 +527,7 @@ DATA.facs.forEach(f => {
 const STATE = {
   pave: 'limestone', pathW: 3.8, stairSlope: 12,
   kstyle: 'vault', kmode: 'qgis', kspace: 140, kscale: 1.15,
-  ribs: 6, rails: true, bridges: true, solar: false,
+  ribs: 6, rails: true, bridges: true, solar: true,
   tdens: 1.6, seed: 42
 };
 let stairCamPos = null;
@@ -1082,7 +1083,7 @@ function regenerateProcedural() {
   document.getElementById('k-trees').textContent  = `${fStats.total} Trees`;
   document.getElementById('k-hw').textContent     = `${hw.postCount} Posts • ${hw.bridgeCount} Bridges`;
   document.getElementById('k-meshes').textContent = `${meshCount.toLocaleString()} Instances`;
-  document.getElementById('k-pv').textContent     = `Live Procedural 3D Geometry`;
+  document.getElementById('k-pv').textContent     = `${pvCount} Solar PV • Live Procedural 3D`;
 
   document.getElementById('cga-readout').innerHTML =
 `<span class="kw">rule</span> Trail_Network(w=<span class="num">${STATE.pathW.toFixed(1)}m</span>, mat=<span class="num">"${STATE.pave}"</span>) -->
@@ -1180,6 +1181,7 @@ function syncUI() {
   document.getElementById('v-ribs').textContent = `${STATE.ribs} bays`;
   document.getElementById('p-rails').checked = STATE.rails;
   document.getElementById('p-bridges').checked = STATE.bridges;
+  document.getElementById('p-solar').checked = STATE.solar;
   document.getElementById('p-tdens').value = STATE.tdens;
   document.getElementById('v-tdens').textContent = `${STATE.tdens.toFixed(1)}×`;
   document.getElementById('p-seed').value = STATE.seed;
@@ -1187,10 +1189,10 @@ function syncUI() {
 }
 
 const PRESETS = {
-  heritage:   { pave: 'limestone', pathW: 3.8, stairSlope: 12, kstyle: 'vault',      kmode: 'qgis',       kspace: 140, kscale: 1.20, ribs: 6, rails: true,  bridges: true, solar: false, tdens: 1.6 },
+  heritage:   { pave: 'limestone', pathW: 3.8, stairSlope: 12, kstyle: 'vault',      kmode: 'qgis',       kspace: 140, kscale: 1.20, ribs: 6, rails: true,  bridges: true, solar: true,  tdens: 1.6 },
   timber:     { pave: 'timber',    pathW: 4.2, stairSlope: 10, kstyle: 'timber',     kmode: 'procedural', kspace: 120, kscale: 1.30, ribs: 8, rails: true,  bridges: true, solar: false, tdens: 2.3 },
   cantilever: { pave: 'basalt',    pathW: 3.4, stairSlope: 14, kstyle: 'cantilever', kmode: 'qgis',       kspace: 150, kscale: 1.35, ribs: 5, rails: true,  bridges: true, solar: false, tdens: 1.4 },
-  minimal:    { pave: 'basalt',    pathW: 3.6, stairSlope: 12, kstyle: 'butterfly',  kmode: 'qgis',       kspace: 140, kscale: 1.15, ribs: 5, rails: true,  bridges: true, solar: false, tdens: 1.2 },
+  solar:      { pave: 'limestone', pathW: 4.0, stairSlope: 12, kstyle: 'butterfly',  kmode: 'procedural', kspace: 135, kscale: 1.25, ribs: 7, rails: true,  bridges: true, solar: true,  tdens: 1.8 },
 };
 document.querySelectorAll('[data-preset]').forEach(b => {
   b.onclick = () => {
@@ -1212,6 +1214,7 @@ document.getElementById('p-kscale').oninput  = e => { STATE.kscale = parseFloat(
 document.getElementById('p-ribs').oninput    = e => { STATE.ribs   = parseInt(e.target.value); syncUI(); regenerateProcedural(); };
 document.getElementById('p-rails').onchange  = e => { STATE.rails  = e.target.checked; regenerateProcedural(); };
 document.getElementById('p-bridges').onchange= e => { STATE.bridges= e.target.checked; regenerateProcedural(); };
+document.getElementById('p-solar').onchange  = e => { STATE.solar  = e.target.checked; regenerateProcedural(); };
 document.getElementById('p-tdens').oninput   = e => { STATE.tdens  = parseFloat(e.target.value); syncUI(); regenerateProcedural(); };
 document.getElementById('p-seed').oninput    = e => { STATE.seed   = parseInt(e.target.value); syncUI(); regenerateProcedural(); };
 document.getElementById('btn-reseed').onclick= () => { STATE.seed = Math.floor(Math.random()*98)+1; syncUI(); regenerateProcedural(); };
