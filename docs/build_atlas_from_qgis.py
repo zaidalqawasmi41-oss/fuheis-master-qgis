@@ -21,6 +21,7 @@ des_gpkg = os.path.join(d_z3, 'Zone03_design.gpkg')
 ana_gpkg = os.path.join(d_z3, 'Zone03_analysis.gpkg')
 z2_wrk_gpkg = os.path.join(d_z2, 'Zone02_Mohammed_work.gpkg')
 z2_rev_gpkg = os.path.join(d_z2, 'Zone02_Mohammed_review.gpkg')
+z2_cs_gpkg  = os.path.join(d_z2, 'Zone02_Completed_Streets.gpkg')
 ib_gpkg  = os.path.join(d_ib, 'Ibrahim_Fuheis_v6.gpkg')
 bh_gpkg  = os.path.join(hub, 'Fuheis_All3Zones_Building_Heights.gpkg')
 
@@ -280,8 +281,8 @@ if os.path.exists(ib_gpkg):
             if len(pts) >= 2: ib_streets.append(pts)
     ids = None
 
-# 2E. Zone 02 Mohammed (133 Buildings + 24 Proposed Streets + 11 Courts)
-z2_bldgs, z2_streets, z2_courts = [], [], []
+# 2E. Zone 02 Mohammed (133 Buildings + Completed Connected Street Network + 11 Courts)
+z2_bldgs, z2_streets, z2_new_streets, z2_courts = [], [], [], []
 if os.path.exists(z2_wrk_gpkg):
     z2w = ogr.Open(z2_wrk_gpkg)
     for f in z2w.GetLayerByName('buildings_proposed'):
@@ -289,11 +290,17 @@ if os.path.exists(z2_wrk_gpkg):
         h = float(f.GetField('height_m') or 4.5)
         for p in geom_to_polys(g):
             z2_bldgs.append({'h': round(h, 1), 'pts': poly_ring_3d(p, z_off=0.0, max_pts=6)})
-    for f in z2w.GetLayerByName('streets_proposed'):
-        for ln in geom_to_lines(wkt.loads(f.GetGeometryRef().ExportToWkt())):
-            pts = line_pts_3d(ln, z_off=2.0, step_m=15.0)
-            if len(pts) >= 2: z2_streets.append(pts)
     z2w = None
+if os.path.exists(z2_cs_gpkg):
+    z2c = ogr.Open(z2_cs_gpkg)
+    for f in z2c.GetLayerByName('z2_completed_streets_network'):
+        role = f.GetField('role')
+        for ln in geom_to_lines(wkt.loads(f.GetGeometryRef().ExportToWkt())):
+            pts = line_pts_3d(ln, z_off=2.1, step_m=12.0, max_pts=140)
+            if len(pts) >= 2:
+                if role == 'New Completing Connector': z2_new_streets.append({'id': f.GetField('street_id'), 'name_ar': f.GetField('name_ar'), 'len': round(float(f.GetField('length_m') or 0),0), 'pts': pts})
+                else: z2_streets.append(pts)
+    z2c = None
 if os.path.exists(z2_rev_gpkg):
     z2v = ogr.Open(z2_rev_gpkg)
     for f in z2v.GetLayerByName('Courts'):
@@ -343,7 +350,7 @@ atlas_data = {
     'buildings_z3': buildings_z3, 'vpark': vpark_zones,
     'walls': dry_walls, 'trees': trees_z3, 'signposts': signposts,
     'ib_buildings': ib_buildings, 'ib_bridges': ib_bridges, 'ib_streets': ib_streets,
-    'z2_bldgs': z2_bldgs, 'z2_streets': z2_streets, 'z2_courts': z2_courts,
+    'z2_bldgs': z2_bldgs, 'z2_streets': z2_streets, 'z2_new_streets': z2_new_streets, 'z2_courts': z2_courts,
     'heights_bldgs': heights_bldgs,
 }
 
@@ -896,7 +903,19 @@ addMergedBuildings(DATA.z2_bldgs, 1.35, '#9c866d', 'Zone 02 • Mohammed Twin-Hi
 });
 
 (DATA.ib_streets || []).forEach(pts => G.streets.add(makeLine(pts, '#1f2937', 0.85)));
-(DATA.z2_streets || []).forEach(pts => G.streets.add(makeLine(pts, '#2c4a38', 0.90)));
+(DATA.z2_streets || []).forEach(pts => G.streets.add(makeLine(pts, '#1e3a5f', 0.92)));
+(DATA.z2_new_streets || []).forEach(st => {
+  const vecs = st.pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+  if (vecs.length < 2) return;
+  const curve = new THREE.CatmullRomCurve3(vecs);
+  const m = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, Math.min(180, Math.max(16, vecs.length * 2)), 2.2, 6, false),
+    new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.45, emissive: '#15803d', emissiveIntensity: 0.16 })
+  );
+  m.userData = { title: `${st.id} • ${st.name_ar}`, desc: `Zone 02 Completing Street Connector • Length: ${st.len} m` };
+  pickables.push(m);
+  G.streets.add(m);
+});
 
 // 7. All-3-Zones Slope-Proportional Stepped Building Heights (557 Buildings • 0 Skyline Breaches!)
 const H_TIER_COLS = { H4: '#9b2c2c', H3: '#ea580c', H2: '#eab308', H1: '#0f766e' };
