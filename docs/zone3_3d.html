@@ -128,10 +128,10 @@
   <div class="bar">
     <button class="btn violet tour" id="tour-btn">▶ Flyover</button>
     <button class="btn active" data-cam="hero">Hero 3D</button>
+    <button class="btn" data-cam="stairs">Stairs Close-Up</button>
     <button class="btn" data-cam="kiosk">Kiosk Close-Up</button>
     <button class="btn" data-cam="valley">Valley Park</button>
     <button class="btn" data-cam="ridge">Ridge Walk</button>
-    <button class="btn" data-cam="solar">Solar Array</button>
     <button class="btn export" id="export-obj">⬇ Export .OBJ</button>
     <a class="btn" href="index.html">← All 3 Zones</a>
   </div>
@@ -153,7 +153,21 @@
       <button class="pbtn" data-preset="solar">☀ Solar Eco-Tech</button>
     </div>
 
-    <div class="sec">2. Procedural Kiosk Grammar (CGA)</div>
+    <div class="sec">2. Procedural Walkways &amp; Stairs (ممرات وأدراج)</div>
+    <div class="box">
+      <div class="srow"><span>Paving Material</span><b id="v-pave">Fuheis Stone</b></div>
+      <select id="p-pave">
+        <option value="limestone">Fuheis Limestone (حجر فحيصي مرصوف)</option>
+        <option value="timber">Cedar Timber Boardwalk (ممرات خشبية)</option>
+        <option value="basalt">Natural Basalt Stone (بازلت طبيعي)</option>
+      </select>
+      <div class="srow" style="margin-top:6px"><span>Walkway &amp; Stair Width</span><b id="v-pathw">3.8 m</b></div>
+      <input type="range" id="p-pathw" min="2.2" max="5.4" step="0.2" value="3.8" />
+      <div class="srow" style="margin-top:6px"><span>Auto-Stairs Trigger Slope</span><b id="v-stslp">&gt;12%</b></div>
+      <input type="range" id="p-stslp" min="6" max="24" step="1" value="12" />
+    </div>
+
+    <div class="sec">3. Procedural Kiosk Grammar (CGA)</div>
     <div class="box">
       <div class="srow"><span>Architectural Grammar</span><b id="v-kstyle">Stone Vault</b></div>
       <select id="p-kstyle">
@@ -175,7 +189,7 @@
       <input type="range" id="p-kscale" min="0.75" max="1.80" step="0.05" value="1.15" />
     </div>
 
-    <div class="sec">3. Pergola Lounges &amp; Trail Hardware</div>
+    <div class="sec">4. Pergola Lounges &amp; Trail Hardware</div>
     <div class="box">
       <div class="srow"><span>Pergola Shade Ribs</span><b id="v-ribs">6 bays</b></div>
       <input type="range" id="p-ribs" min="3" max="10" step="1" value="6" />
@@ -184,7 +198,7 @@
       <label class="trow"><span class="tleft"><span class="sw" style="background:#1d4ed8"></span>Solar Reserve PV Tracker Array</span><input type="checkbox" id="p-solar" checked></label>
     </div>
 
-    <div class="sec">4. Procedural Biome Forest (DEM Rules)</div>
+    <div class="sec">5. Procedural Biome Forest (DEM Rules)</div>
     <div class="box">
       <div class="srow"><span>Procedural Forest Density</span><b id="v-tdens">1.6×</b></div>
       <input type="range" id="p-tdens" min="0.4" max="3.0" step="0.1" value="1.6" />
@@ -198,7 +212,7 @@
       </div>
     </div>
 
-    <div class="sec">5. Live CGA Rule Grammar</div>
+    <div class="sec">6. Live CGA Rule Grammar</div>
     <div class="cga-code" id="cga-readout"></div>
   </div>
 
@@ -233,11 +247,11 @@
 </aside>
 
 <div id="kpi-bar">
+  <div class="kpi"><strong id="k-stairs">0 Steps</strong><span id="k-walk">Flat Walkways + Stepped Stairs</span></div>
   <div class="kpi"><strong id="k-kiosks">14 Kiosks</strong><span id="k-kstyle">Fuheis Stone Vault CGA</span></div>
   <div class="kpi"><strong id="k-trees">0 Trees</strong><span>Pine + Olive + Oak + Cypress</span></div>
   <div class="kpi"><strong id="k-hw">0 Posts • 0 Bridges</strong><span>Slope Guardrails &amp; Wadi Bridges</span></div>
-  <div class="kpi"><strong id="k-pv">0 PV Arrays</strong><span>South-Facing Solar Reserve</span></div>
-  <div class="kpi"><strong id="k-meshes">0 Meshes</strong><span>Live Procedural Geometry</span></div>
+  <div class="kpi"><strong id="k-meshes">0 Meshes</strong><span id="k-pv">Live Procedural Geometry</span></div>
 </div>
 
 <div id="tooltip"></div>
@@ -402,6 +416,17 @@ DATA.contours.forEach(c => G.cont.add(makeLine(c, '#594e3f', 0.34)));
 DATA.wadis.forEach(w => G.cont.add(makeLine(w, '#2b88c9', 0.92)));
 
 const TCOLS = { Easy: '#16a34a', Medium: '#f59e0b', Hard: '#e11d48' };
+const MAT_PAVE = {
+  limestone: new THREE.MeshStandardMaterial({ color: '#e7dec8', roughness: 0.84 }),
+  timber:    new THREE.MeshStandardMaterial({ color: '#9c6234', roughness: 0.78 }),
+  basalt:    new THREE.MeshStandardMaterial({ color: '#5c6066', roughness: 0.88 }),
+};
+const MAT_NOSING = new THREE.MeshStandardMaterial({ color: '#f8f4ea', roughness: 0.62 });
+const MAT_TRIM = {
+  Easy:   new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.52 }),
+  Medium: new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.52 }),
+  Hard:   new THREE.MeshStandardMaterial({ color: '#e11d48', roughness: 0.52 }),
+};
 const trailCurves = [];
 const staticPickables = [];
 DATA.trails.forEach(tr => {
@@ -409,14 +434,6 @@ DATA.trails.forEach(tr => {
   if (vecs.length < 2) return;
   const curve = new THREE.CatmullRomCurve3(vecs);
   trailCurves.push({ tr, curve, len: curve.getLength() });
-  const rad = tr.diff === 'Easy' ? 3.2 : (tr.diff === 'Medium' ? 2.5 : 2.1);
-  const m = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, Math.min(340, Math.max(40, vecs.length * 2)), rad, 8, false),
-    new THREE.MeshStandardMaterial({ color: TCOLS[tr.diff], roughness: 0.38, emissive: TCOLS[tr.diff], emissiveIntensity: 0.16 })
-  );
-  m.castShadow = true;
-  m.userData = { title: `${tr.code} • ${tr.name_ar}`, desc: `${tr.diff} (${tr.age})<br>Length: ${tr.len} m • Avg Grade: ${tr.avg_g}% • ~${tr.min} min` };
-  staticPickables.push(m); G.trails.add(m);
 });
 
 // Dry-Stone Retaining Walls with Stone Coping Cap
@@ -461,10 +478,173 @@ DATA.facs.forEach(f => {
 // 3. PROCEDURAL GRAMMAR BUILDERS (CGA RULES REGENERATED ON ANY SLIDER!)
 // -------------------------------------------------------------------------
 const STATE = {
+  pave: 'limestone', pathW: 3.8, stairSlope: 12,
   kstyle: 'vault', kmode: 'qgis', kspace: 140, kscale: 1.15,
   ribs: 6, rails: true, bridges: true, solar: true,
   tdens: 1.6, seed: 42
 };
+let stairCamPos = null;
+
+// Rule 0: Procedural Paved Walkways & Stepped Stone/Timber Stairs (NO CYLINDERS!)
+function buildProceduralWalkwaysAndStairs() {
+  const deckVerts = [], curbVerts = [], nosingVerts = [];
+  const trimVerts = { Easy: [], Medium: [], Hard: [] };
+  const stairTreads = []; // { x, y, z, w, d, h, yaw }
+  const stairNosings = [];
+  let walkMeters = 0, stairMeters = 0, landingCount = 0;
+  stairCamPos = null;
+
+  function pushQuad(arr, a, b, c, d) {
+    arr.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2], a[0],a[1],a[2], c[0],c[1],c[2], d[0],d[1],d[2]);
+  }
+
+  trailCurves.forEach(({ tr, curve, len }) => {
+    const W = STATE.pathW * (tr.diff === 'Easy' ? 1.18 : (tr.diff === 'Medium' ? 1.0 : 0.84));
+    const hw = W * 0.5;
+    const tw = 0.42; // colored curb edge strip width
+    const segStep = 2.4;
+    const nSeg = Math.max(8, Math.floor(len / segStep));
+    let consecStairs = 0;
+
+    for (let i = 0; i < nSeg; i++) {
+      const u0 = i / nSeg, u1 = (i + 1) / nSeg;
+      const p0 = curve.getPointAt(u0), p1 = curve.getPointAt(u1);
+      const y0 = sampleZ(p0.x, p0.z), y1 = sampleZ(p1.x, p1.z);
+      const dx = p1.x - p0.x, dz = p1.z - p0.z;
+      const horiz = Math.hypot(dx, dz) || 0.01;
+      const dy = y1 - y0;
+      const gradePct = (Math.abs(dy) / horiz) * 100.0;
+      const nx = -dz / horiz, nz = dx / horiz;
+      const yaw = -Math.atan2(dz, dx);
+
+      // Left/Right edge ground heights (for auto-leveling side retaining curbs)
+      const top0 = Math.max(y0, sampleZ(p0.x+nx*hw, p0.z+nz*hw), sampleZ(p0.x-nx*hw, p0.z-nz*hw)) + 0.55;
+      const top1 = Math.max(y1, sampleZ(p1.x+nx*hw, p1.z+nz*hw), sampleZ(p1.x-nx*hw, p1.z-nz*hw)) + 0.55;
+      const bot0 = y0 - 3.4, bot1 = y1 - 3.4;
+
+      if (gradePct > STATE.stairSlope) {
+        // STEEP SEGMENT -> PROCEDURAL STEPPED STAIRS (Horizontal Treads + Vertical Risers + Rest Landings!)
+        stairMeters += horiz;
+        const nSteps = Math.max(2, Math.round(horiz / 1.15));
+        const treadLen = (horiz / nSteps) * 1.12;
+        for (let s = 0; s < nSteps; s++) {
+          consecStairs++;
+          const f = (s + 0.5) / nSteps;
+          const sx = p0.x + dx * f, sz = p0.z + dz * f;
+          const sy = top0 + (top1 - top0) * f;
+          const isLanding = (consecStairs % 14 === 0);
+          if (isLanding) landingCount++;
+          const sw = isLanding ? W + 1.2 : W;
+          const sd = isLanding ? Math.max(treadLen * 1.7, 2.4) : treadLen;
+          // Grounded stepped stone/timber block extending down into slope!
+          stairTreads.push({ x: sx, y: sy, z: sz, w: sw, d: sd, h: 3.4, yaw });
+          // Crisp bright nosing lip on the front edge of each step!
+          const dirSign = dy >= 0 ? -1 : 1;
+          const nxOff = (dx / horiz) * (sd * 0.44 * dirSign);
+          const nzOff = (dz / horiz) * (sd * 0.44 * dirSign);
+          stairNosings.push({ x: sx + nxOff, y: sy + 0.14, z: sz + nzOff, w: sw + 0.08, d: 0.28, h: 0.22, yaw });
+
+          if (!stairCamPos && tr.diff === 'Medium' && u0 > 0.25 && u0 < 0.72) {
+            stairCamPos = { x: sx, y: sy, z: sz, nx, nz };
+          }
+        }
+        // Stepped side cheek walls (tinted with trail difficulty edge strip)
+        for (const side of [-1, 1]) {
+          const rIn = hw * side, rOut = (hw + tw) * side;
+          const a = [p0.x + nx*rIn, top0 + 0.42, p0.z + nz*rIn];
+          const b = [p1.x + nx*rIn, top1 + 0.42, p1.z + nz*rIn];
+          const c = [p1.x + nx*rOut, top1 + 0.42, p1.z + nz*rOut];
+          const d = [p0.x + nx*rOut, top0 + 0.42, p0.z + nz*rOut];
+          pushQuad(trimVerts[tr.diff], side > 0 ? a : d, side > 0 ? b : c, side > 0 ? c : b, side > 0 ? d : a);
+          const b0 = [p0.x + nx*rOut, bot0, p0.z + nz*rOut];
+          const b1 = [p1.x + nx*rOut, bot1, p1.z + nz*rOut];
+          pushQuad(curbVerts, d, c, b1, b0);
+        }
+      } else {
+        // GENTLE/MODERATE SEGMENT -> FLAT PAVED WALKWAY + AUTO-RETAINING CURBS!
+        consecStairs = 0;
+        walkMeters += horiz;
+        const l0 = [p0.x - nx*hw, top0, p0.z - nz*hw];
+        const r0 = [p0.x + nx*hw, top0, p0.z + nz*hw];
+        const r1 = [p1.x + nx*hw, top1, p1.z + nz*hw];
+        const l1 = [p1.x - nx*hw, top1, p1.z - nz*hw];
+        pushQuad(deckVerts, l0, r0, r1, l1);
+
+        // Retaining side skirts descending into mountain + subtle colored curb border
+        for (const side of [-1, 1]) {
+          const rIn = hw * side, rOut = (hw + tw) * side;
+          const a = [p0.x + nx*rIn, top0 + 0.16, p0.z + nz*rIn];
+          const b = [p1.x + nx*rIn, top1 + 0.16, p1.z + nz*rIn];
+          const c = [p1.x + nx*rOut, top1 + 0.16, p1.z + nz*rOut];
+          const d = [p0.x + nx*rOut, top0 + 0.16, p0.z + nz*rOut];
+          pushQuad(trimVerts[tr.diff], side > 0 ? a : d, side > 0 ? b : c, side > 0 ? c : b, side > 0 ? d : a);
+          const b0 = [p0.x + nx*rOut, bot0, p0.z + nz*rOut];
+          const b1 = [p1.x + nx*rOut, bot1, p1.z + nz*rOut];
+          pushQuad(curbVerts, d, c, b1, b0);
+        }
+      }
+    }
+  });
+
+  const paveMat = MAT_PAVE[STATE.pave] || MAT_PAVE.limestone;
+
+  // 1. Flat Paved Walkway Mesh + Retaining Curb Masonry
+  if (deckVerts.length) {
+    const gD = new THREE.BufferGeometry();
+    gD.setAttribute('position', new THREE.Float32BufferAttribute(deckVerts, 3));
+    gD.computeVertexNormals();
+    const mD = new THREE.Mesh(gD, paveMat);
+    mD.receiveShadow = true; mD.castShadow = true;
+    mD.userData = { title: 'Procedural Paved Walkways (ممرات مرصوفة)', desc: `Material: ${STATE.pave} • Width: ${STATE.pathW.toFixed(1)} m<br>Flat paved length: ${(walkMeters/1000).toFixed(2)} km (slope ≤ ${STATE.stairSlope}%)` };
+    pickables.push(mD); G.trails.add(mD);
+  }
+  if (curbVerts.length) {
+    const gC = new THREE.BufferGeometry();
+    gC.setAttribute('position', new THREE.Float32BufferAttribute(curbVerts, 3));
+    gC.computeVertexNormals();
+    const mC = new THREE.Mesh(gC, MAT.stoneDark);
+    mC.receiveShadow = true; mC.castShadow = true;
+    G.trails.add(mC);
+  }
+  // 2. Trail-Difficulty Color-Coded Stone Edge Curbs
+  for (const diff of ['Easy', 'Medium', 'Hard']) {
+    if (trimVerts[diff].length) {
+      const gT = new THREE.BufferGeometry();
+      gT.setAttribute('position', new THREE.Float32BufferAttribute(trimVerts[diff], 3));
+      gT.computeVertexNormals();
+      const mT = new THREE.Mesh(gT, MAT_TRIM[diff]);
+      mT.receiveShadow = true;
+      G.trails.add(mT);
+    }
+  }
+  // 3. Instanced Individual Horizontal Stair Steps + Bright Nosing Lips!
+  const dum = new THREE.Object3D();
+  if (stairTreads.length) {
+    const stInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), paveMat, stairTreads.length);
+    stairTreads.forEach((s, i) => {
+      dum.position.set(s.x, s.y - s.h * 0.5, s.z);
+      dum.rotation.set(0, s.yaw, 0);
+      dum.scale.set(s.d, s.h, s.w);
+      dum.updateMatrix();
+      stInst.setMatrixAt(i, dum.matrix);
+    });
+    stInst.castShadow = true; stInst.receiveShadow = true;
+    stInst.userData = { title: `Procedural Stepped Stairs (أدراج متدرجة)`, desc: `<b>${stairTreads.length.toLocaleString()}</b> individual horizontal treads + <b>${landingCount}</b> rest landings<br>Auto-generated on slopes &gt; ${STATE.stairSlope}% • Width ${STATE.pathW.toFixed(1)} m` };
+    pickables.push(stInst); G.trails.add(stInst);
+  }
+  if (stairNosings.length) {
+    const nInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT_NOSING, stairNosings.length);
+    stairNosings.forEach((s, i) => {
+      dum.position.set(s.x, s.y, s.z);
+      dum.rotation.set(0, s.yaw, 0);
+      dum.scale.set(s.d, s.h, s.w);
+      dum.updateMatrix();
+      nInst.setMatrixAt(i, dum.matrix);
+    });
+    G.trails.add(nInst);
+  }
+  return { steps: stairTreads.length, landings: landingCount, walkM: walkMeters, stairM: stairMeters };
+}
 
 // Rule A: Procedural Kiosk Grammar (4 Distinct Architectural Styles + Auto-Plinth!)
 function buildProceduralKiosk(style, x, y, z, ang, scale, info) {
@@ -781,10 +961,14 @@ function buildProceduralSolar() {
 // 4. MASTER PROCEDURAL REGENERATION LOOP (Updates Scene + CGA Readout + KPIs)
 // -------------------------------------------------------------------------
 const STYLE_NAMES = { vault: 'Stone Vault', timber: 'Timber Pavilion', cantilever: 'Cliff Cantilever', butterfly: 'Solar Butterfly' };
+const PAVE_NAMES  = { limestone: 'Fuheis Stone', timber: 'Cedar Wood', basalt: 'Basalt Stone' };
 
 function regenerateProcedural() {
-  clearGroup(G.kiosks); clearGroup(G.lounges); clearGroup(G.hw); clearGroup(G.trees); clearGroup(G.solar);
+  clearGroup(G.trails); clearGroup(G.kiosks); clearGroup(G.lounges); clearGroup(G.hw); clearGroup(G.trees); clearGroup(G.solar);
   pickables = [...staticPickables];
+
+  // 0. Procedural Flat Paved Walkways & Stepped Stairs (NO CYLINDERS!)
+  const ws = buildProceduralWalkwaysAndStairs();
 
   // 1. Procedural Kiosks
   let kCount = 0;
@@ -826,22 +1010,23 @@ function regenerateProcedural() {
 
   // Update Live KPI Bar & CGA Grammar Code Display
   let meshCount = 0; world.traverse(o => { if (o.isMesh) meshCount += (o.isInstancedMesh ? o.count : 1); });
+  document.getElementById('k-stairs').textContent = `${ws.steps.toLocaleString()} Steps`;
+  document.getElementById('k-walk').textContent   = `${(ws.walkM/1000).toFixed(2)} km Walkways • ${ws.landings} Landings`;
   document.getElementById('k-kiosks').textContent = `${kCount} Kiosks`;
   document.getElementById('k-kstyle').textContent = `${STYLE_NAMES[STATE.kstyle]} CGA (${STATE.kscale.toFixed(2)}×)`;
   document.getElementById('k-trees').textContent  = `${fStats.total} Trees`;
   document.getElementById('k-hw').textContent     = `${hw.postCount} Posts • ${hw.bridgeCount} Bridges`;
-  document.getElementById('k-pv').textContent     = `${pvCount} PV Arrays`;
   document.getElementById('k-meshes').textContent = `${meshCount.toLocaleString()} Instances`;
+  document.getElementById('k-pv').textContent     = `${pvCount} Solar PV • Live Procedural 3D`;
 
   document.getElementById('cga-readout').innerHTML =
-`<span class="kw">rule</span> Zone03_Kiosk -->
-  AutoPlinth(demSlope) + Style(<span class="num">"${STATE.kstyle}"</span>)
-  Scale(<span class="num">${STATE.kscale.toFixed(2)}</span>) • Mode(<span class="num">${STATE.kmode==='qgis'?'QGIS_14':STATE.kspace+'m'}</span>)
-<span class="kw">rule</span> Pergola_Lounge -->
-  StonePlinth + TimberPosts(4) + ShadeRibs(<span class="num">${STATE.ribs}</span>)
+`<span class="kw">rule</span> Trail_Network(w=<span class="num">${STATE.pathW.toFixed(1)}m</span>, mat=<span class="num">"${STATE.pave}"</span>) -->
+  slope&lt;=<span class="num">${STATE.stairSlope}%</span>: PavedWalkway(<span class="num">${(ws.walkM/1000).toFixed(2)}km</span>) + AutoCurb
+  slope&gt;<span class="num">${STATE.stairSlope}%</span>: SteppedStairs(<span class="num">${ws.steps}</span>) + Landings(<span class="num">${ws.landings}</span>)
+<span class="kw">rule</span> Zone03_Kiosk -->
+  AutoPlinth(dem) + Style(<span class="num">"${STATE.kstyle}"</span>, <span class="num">${STATE.kscale.toFixed(2)}x</span>)
 <span class="kw">rule</span> Biome_Forest(seed=<span class="num">${STATE.seed}</span>, d=<span class="num">${STATE.tdens.toFixed(1)}</span>) -->
-  z&gt;655: Pine(<span class="num">${fStats.pine}</span>) | 595..655: Olive(<span class="num">${fStats.olive}</span>)
-  z&lt;595: Oak(<span class="num">${fStats.oak}</span>) + Cypress(<span class="num">${fStats.cypress}</span>)`;
+  Pine(<span class="num">${fStats.pine}</span>) • Olive(<span class="num">${fStats.olive}</span>) • Oak(<span class="num">${fStats.oak}</span>) • Cypress(<span class="num">${fStats.cypress}</span>)`;
 }
 
 regenerateProcedural();
@@ -855,7 +1040,7 @@ function exportSceneOBJ() {
   const v = new THREE.Vector3(), m4 = new THREE.Matrix4(), instM = new THREE.Matrix4();
   world.updateMatrixWorld(true);
 
-  const exportGroups = [['Terrain', terrMesh], ['Procedural_Kiosks', G.kiosks], ['Procedural_Lounges', G.lounges], ['Eco_Facilities', G.facs], ['Trail_Hardware', G.hw], ['Solar_Array', G.solar]];
+  const exportGroups = [['Terrain', terrMesh], ['Procedural_Walkways_Stairs', G.trails], ['Procedural_Kiosks', G.kiosks], ['Procedural_Lounges', G.lounges], ['Eco_Facilities', G.facs], ['Trail_Hardware', G.hw], ['Solar_Array', G.solar]];
   exportGroups.forEach(([gName, root]) => {
     lines.push(`o ${gName}`);
     root.traverse(obj => {
@@ -911,6 +1096,12 @@ document.querySelectorAll('.tab').forEach(t => {
 });
 
 function syncUI() {
+  document.getElementById('p-pave').value = STATE.pave;
+  document.getElementById('v-pave').textContent = PAVE_NAMES[STATE.pave];
+  document.getElementById('p-pathw').value = STATE.pathW;
+  document.getElementById('v-pathw').textContent = `${STATE.pathW.toFixed(1)} m`;
+  document.getElementById('p-stslp').value = STATE.stairSlope;
+  document.getElementById('v-stslp').textContent = `>${STATE.stairSlope}%`;
   document.getElementById('p-kstyle').value = STATE.kstyle;
   document.getElementById('v-kstyle').textContent = STYLE_NAMES[STATE.kstyle];
   document.getElementById('p-kmode').value = STATE.kmode;
@@ -932,10 +1123,10 @@ function syncUI() {
 }
 
 const PRESETS = {
-  heritage:   { kstyle: 'vault',      kmode: 'qgis',       kspace: 140, kscale: 1.20, ribs: 6, rails: true,  bridges: true, solar: true,  tdens: 1.6 },
-  timber:     { kstyle: 'timber',     kmode: 'procedural', kspace: 120, kscale: 1.30, ribs: 8, rails: true,  bridges: true, solar: false, tdens: 2.3 },
-  cantilever: { kstyle: 'cantilever', kmode: 'qgis',       kspace: 150, kscale: 1.35, ribs: 5, rails: true,  bridges: true, solar: false, tdens: 1.4 },
-  solar:      { kstyle: 'butterfly',  kmode: 'procedural', kspace: 135, kscale: 1.25, ribs: 7, rails: true,  bridges: true, solar: true,  tdens: 1.8 },
+  heritage:   { pave: 'limestone', pathW: 3.8, stairSlope: 12, kstyle: 'vault',      kmode: 'qgis',       kspace: 140, kscale: 1.20, ribs: 6, rails: true,  bridges: true, solar: true,  tdens: 1.6 },
+  timber:     { pave: 'timber',    pathW: 4.2, stairSlope: 10, kstyle: 'timber',     kmode: 'procedural', kspace: 120, kscale: 1.30, ribs: 8, rails: true,  bridges: true, solar: false, tdens: 2.3 },
+  cantilever: { pave: 'basalt',    pathW: 3.4, stairSlope: 14, kstyle: 'cantilever', kmode: 'qgis',       kspace: 150, kscale: 1.35, ribs: 5, rails: true,  bridges: true, solar: false, tdens: 1.4 },
+  solar:      { pave: 'limestone', pathW: 4.0, stairSlope: 12, kstyle: 'butterfly',  kmode: 'procedural', kspace: 135, kscale: 1.25, ribs: 7, rails: true,  bridges: true, solar: true,  tdens: 1.8 },
 };
 document.querySelectorAll('[data-preset]').forEach(b => {
   b.onclick = () => {
@@ -945,6 +1136,10 @@ document.querySelectorAll('[data-preset]').forEach(b => {
     syncUI(); regenerateProcedural();
   };
 });
+
+document.getElementById('p-pave').onchange   = e => { STATE.pave       = e.target.value; syncUI(); regenerateProcedural(); };
+document.getElementById('p-pathw').oninput   = e => { STATE.pathW      = parseFloat(e.target.value); syncUI(); regenerateProcedural(); };
+document.getElementById('p-stslp').oninput   = e => { STATE.stairSlope = parseInt(e.target.value); syncUI(); regenerateProcedural(); };
 
 document.getElementById('p-kstyle').onchange = e => { STATE.kstyle = e.target.value; syncUI(); regenerateProcedural(); };
 document.getElementById('p-kmode').onchange  = e => { STATE.kmode  = e.target.value; syncUI(); regenerateProcedural(); };
@@ -965,18 +1160,22 @@ function flyTo(p, t) {
   animCam = { t: 0, p0: camera.position.clone(), p1: new THREE.Vector3(...p), t0: controls.target.clone(), t1: new THREE.Vector3(...t) };
 }
 const firstK = DATA.kiosks[0]?.c || [140, 145, -160];
-const CAMS = {
-  hero:   [[-820, 440, 760],   [-50, 82, 20]],
-  kiosk:  [[firstK[0]-65, firstK[1]*1.2 + 42, firstK[2]+75], [firstK[0], firstK[1]*1.2 + 4, firstK[2]]],
-  valley: [[-800, 195, 380],   [-470, 22, 75]],
-  ridge:  [[640, 320, -170],   [120, 155, -120]],
-  solar:  [[-260, 260, 780],   [-240, 62, 330]],
-};
+function getCams() {
+  const sp = stairCamPos || { x: 40, y: 110, z: 90, nx: -0.7, nz: 0.7 };
+  const scY = world.scale.y;
+  return {
+    hero:   [[-820, 440, 760],   [-50, 82, 20]],
+    stairs: [[sp.x + sp.nx*46 + 24, sp.y*scY + 26, sp.z + sp.nz*46 + 34], [sp.x, sp.y*scY, sp.z]],
+    kiosk:  [[firstK[0]-65, firstK[1]*scY + 42, firstK[2]+75], [firstK[0], firstK[1]*scY + 4, firstK[2]]],
+    valley: [[-800, 195, 380],   [-470, 22, 75]],
+    ridge:  [[640, 320, -170],   [120, 155, -120]],
+  };
+}
 document.querySelectorAll('[data-cam]').forEach(b => {
   b.onclick = () => {
     document.querySelectorAll('[data-cam]').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
-    const c = CAMS[b.dataset.cam]; if (c) flyTo(c[0], c[1]);
+    const c = getCams()[b.dataset.cam]; if (c) flyTo(c[0], c[1]);
   };
 });
 document.getElementById('tour-btn').onclick = () => {
