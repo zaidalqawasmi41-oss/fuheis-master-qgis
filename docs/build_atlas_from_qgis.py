@@ -538,7 +538,7 @@ html_template = r'''<!DOCTYPE html>
     <div class="brand-badge">Z1–3</div>
     <div>
       <h1>AL-FUHEIS • ALL-3-ZONES MASTER PLAN 3D ATLAS</h1>
-      <small>Live from QGIS (EPSG:32636) • 193.5 ha • 370 Compliant Buildings (187 No-Build Removed • 0 Violations) • Slope &amp; Skyline Safe</small>
+      <small>Live from QGIS (EPSG:32636) • 193.5 ha • 404 Compliant Buildings (153 H0 &gt;45%/Wadi Removed • 0 Violations) • Skyline Safe</small>
     </div>
   </div>
 
@@ -567,10 +567,10 @@ html_template = r'''<!DOCTYPE html>
     </div>
 
     <div class="sec-title">Zones 01 &amp; 02 Compliant Master Layers</div>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d6825c"></span>Zone 01 Compliant Buildings &amp; Bridges (226)</span><input type="checkbox" id="lyr-ibrahim" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#9c866d"></span>Zone 02 Compliant Buildings &amp; Courts (126)</span><input type="checkbox" id="lyr-z2b" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#d6825c"></span>Zone 01 Compliant Buildings &amp; Bridges (254)</span><input type="checkbox" id="lyr-ibrahim" checked></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#9c866d"></span>Zone 02 Compliant Buildings &amp; Courts (131)</span><input type="checkbox" id="lyr-z2b" checked></label>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#16a34a"></span>Zones 01 &amp; 02 Completed Streets</span><input type="checkbox" id="lyr-streets" checked></label>
-    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#ff0033"></span>Show 187 Removed No-Build Audit</span><input type="checkbox" id="lyr-removed"></label>
+    <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#ff0033"></span>Show 153 Removed H0 Audit (&gt;45%/Wadi)</span><input type="checkbox" id="lyr-removed"></label>
 
     <div class="sec-title">Zone 03 Eco-Adventure &amp; Valley Park</div>
     <label class="toggle-row"><span class="toggle-left"><span class="swatch" style="background:#16a34a"></span>6 Age-Based Hiking Trails (سهل/متوسط/صعب)</span><input type="checkbox" id="lyr-trails" checked></label>
@@ -596,19 +596,19 @@ html_template = r'''<!DOCTYPE html>
 </div>
 
 <div id="height-legend" class="float-legend">
-  <h4>Compliant Heights • 370 Bldgs (0 Violations)</h4>
-  <div class="leg-row"><span class="swatch" style="background:#9b2c2c"></span><b>H4</b> • Buildable 28–40%: 3–4F Stepped (10.5–14 m)</div>
+  <h4>Compliant Heights • 404 Bldgs (≤45% • 0 Violations)</h4>
+  <div class="leg-row"><span class="swatch" style="background:#9b2c2c"></span><b>H4</b> • Buildable 28–45%: 3–4F Stepped (10.5–14 m)</div>
   <div class="leg-row"><span class="swatch" style="background:#ea580c"></span><b>H3</b> • Mod 15–28%: 2–3F Stepped (7.0–10.2 m)</div>
   <div class="leg-row"><span class="swatch" style="background:#eab308"></span><b>H2</b> • Gentle 0–15%: 1–2F Low (4.0–6.8 m)</div>
   <div class="leg-row"><span class="swatch" style="background:#0f766e"></span><b>H1</b> • Crowns &amp; Z3 Eco: 1F (≤4.2 m)</div>
-  <div class="leg-row"><span class="swatch" style="background:#cbd5cb"></span><b>H0</b> • Steep &gt;40% &amp; Wadis: 0F (187 Removed)</div>
+  <div class="leg-row"><span class="swatch" style="background:#cbd5cb"></span><b>H0</b> • Cliffs &gt;45% &amp; Wadis: 0F (153 Removed)</div>
 </div>
 
 <div id="bottom-card">
   <div id="kpi-view" class="kpi-grid">
-    <div class="kpi"><strong>370 Kept</strong><span>100% Compliant (≤40% &amp; Flood-Free)</span></div>
-    <div class="kpi"><strong style="color:#b91c1c">187 Removed</strong><span>Cleared from &gt;40% Cliffs &amp; Wadis</span></div>
-    <div class="kpi"><strong>0 / 370</strong><span>Skyline Breaches Across All 3 Zones</span></div>
+    <div class="kpi"><strong>404 Kept</strong><span>100% Compliant (≤45% &amp; Flood-Free)</span></div>
+    <div class="kpi"><strong style="color:#b91c1c">153 Removed</strong><span>Cleared from H0 &gt;45% Cliffs &amp; Wadis</span></div>
+    <div class="kpi"><strong>0 / 404</strong><span>Skyline Breaches Across All 3 Zones</span></div>
     <div class="kpi"><strong>5.95 ha</strong><span>Zone 03 Valley Park (حديقة الوادي)</span></div>
     <div class="kpi"><strong>14 Lounges</strong><span>Start/End &amp; Mid Rests (391 seats)</span></div>
     <div class="kpi"><strong>6.68 km</strong><span>Zone 02 Completed Unified Streets</span></div>
