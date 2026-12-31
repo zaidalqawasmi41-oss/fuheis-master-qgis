@@ -12,7 +12,7 @@
 **Zone 03 (Eco-Adventure & Valley Park)** spans **71.16 hectares** across the southwestern mountain-and-wadi terrain of the Al-Fuheis Master Plan, characterized by a dramatic **221 m vertical relief** (from **516 m** on the wadi floor up to **737 m** along the summit ridge). Because **63.9%** of the site exceeds a **40% slope**, the urban design strategy follows a strict **"Work With the Mountain, Not Against It"** philosophy:
 
 - **Environmental Conservation & Strict No-Build (>45%):** Preserves **47.26 ha (66.4%)** as protected Conservation Forest. Enforces a unified **>45% No-Build code (`H0`)**—removing 7 non-compliant structures—leaving **19 compliant single-floor eco-structures (`≤ 4.2 m`)** with a maximum roof elevation of **731.4 m (< 737 m crest)** and **0 skyline breaches**.
-- **All-Ages Inclusivity (4–80+ Years):** Integrates **6 age-calibrated hiking trails (`3.46 km`)** across 3 difficulty tiers (Easy / Medium / Hard) so seniors, children, strollers, and wheelchairs enjoy the flat Ridge Promenade (`5.9%` avg grade) and **5.95 ha Valley Park**, while youth and adventure hikers experience contour switchbacks and steep escarpment loops.
+- **All-Ages Inclusivity (4–80+ Years):** Integrates **6 age-calibrated hiking trails (`3.50 km`)** across 3 difficulty tiers (Easy / Medium / Hard) so seniors, children, strollers, and wheelchairs enjoy the flat Ridge Promenade (`5.9%` avg grade) and **5.95 ha Valley Park**, while youth and adventure hikers experience contour switchbacks and steep escarpment loops.
 - **Local Economic Activation & Fuheis Identity:** Anchors **14 modular Eco-Kiosks (`K01–K14`, `220.4 m²`)** and **14 shaded rest lounges (`S01–S14`, `391 seats`)** constructed from local Fuheis limestone and timber louvers to support local crafts, taboun bakery, olive oil, honey, pottery, and eco-hospitality, supported by **61 dry-stone retaining walls (`Muretti a Secco`, `3,700.3 m`)**.
 - **Real-Time Procedural 3D Modeling (CGA Rules):** Connects QGIS & Copernicus DEM directly to a live WebGL Procedural Modeling Studio (`docs/zone3_3d.html`) and Blender Python generator (`Zone03_Procedural_Blender.py`), replacing abstract trail tubes with **1.66 km of flat paved walkways** and **1,556 procedural stepped stone stairs + 95 rest landings**, an interactive eye-level **`Walk Tour`**, and live **`.OBJ`** export.
 
@@ -24,7 +24,7 @@
 | **Topographic Relief** | **516 m → 737 m (221 m)** | Full Mediterranean altitude gradient (Wadi → Ridge) |
 | **Valley Park Basin** | **5.95 ha** | Woodland, creekside, picnic lawns, kids play & pond |
 | **Solar Reserve (Excluded)** | **11.27 ha** | Protected renewable energy zone (255 PV arrays; no trails) |
-| **Age-Based Trail Network** | **6 Trails • 3,464 m (3.46 km)** | Easy (1.11 km) • Medium (1.29 km) • Hard (1.07 km) |
+| **Age-Based Trail Network** | **6 Trails • 3,500 m (3.50 km)** | Easy (1.11 km) • Medium (1.29 km) • Hard (1.07 km) |
 | **Trail Eco-Kiosks** | **14 Kiosks (`220.4 m²`)** | `4.5×3.5×3.2 m` Fuheis stone base + timber louvers |
 | **Shaded Rest Lounges** | **14 Lounges (`391 seats`)** | 7 Start/End Trailhead Hubs + 7 Age-Spaced Mid-Rests |
 | **Eco-Facilities & Pavilions** | **8 Facilities + 4 Pavilions (`412 m²`)** | Strict 1-floor cap (`≤ 4.2 m`) — 0 skyline breaches |
@@ -73,7 +73,7 @@ Derived from the **5 m Copernicus DEM**, Zone 03 is classified into three clear 
 
 ---
 
-## 4. Case-Study Informed Age-Based Hiking Trail Network (`3.46 km`)
+## 4. Case-Study Informed Age-Based Hiking Trail Network (`3.50 km`)
 
 Trail geometry is grounded in **4 international and regional mountain-trail precedents**:
 1. **USFS / IMBA Half-Rule:** Keeps trail grade below half the cross-slope grade to shed stormwater laterally and prevent erosion (`92.6%` compliance on `T-E1`).
