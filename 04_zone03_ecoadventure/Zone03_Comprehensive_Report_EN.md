@@ -83,12 +83,12 @@ Trail geometry is grounded in **4 international and regional mountain-trail prec
 
 | Code | Trail Name | Tier | Target Age Group | Length | Width | Avg Grade | Walk Time | Elevation |
 |---|---|---|---|---:|---:|---:|---:|---|
-| **T-E1** | Easy Trail — Ridge Panoramic Walk | Easy | 4–80+ yrs (Kids, Families, Seniors, Wheelchair) | 740 m | 4.0 m | 5.9% | 15 min | 712–729 m |
-| **T-E2** | Easy Trail — Valley Park Family Loop | Easy | 4–80+ yrs (Kids, Families, Seniors, Wheelchair) | 370 m | 3.5 m | 13.2% | 9 min | 578–603 m |
-| **T-M1** | Medium Trail — Contour Descent to South Wadi | Medium | 13–55 yrs (Youth & Active Adults) | 768 m | 2.5 m | 23.1% | 15 min | 610–716 m |
-| **T-M2** | Medium Trail — Orchard Traverse to Valley Park | Medium | 13–55 yrs (Youth & Active Adults) | 518 m | 2.4 m | 13.9% | 8 min | 598–660 m |
-| **T-H1** | Hard Trail — Mountain Climb & Adventure Loop | Hard | 18–45 yrs (Athletes & Adventure Hikers) | 701 m | 1.8 m | 21.6% | 22 min | 592–716 m |
-| **T-H2** | Hard Trail — North Escarpment Challenge | Hard | 18–45 yrs (Athletes & Adventure Hikers) | 368 m | 1.6 m | 33.4% | 16 min | 609–728 m |
+| **T-E1** | Easy Trail — Ridge Panoramic Walk | Easy | 4–80+ yrs (Kids, Families, Seniors, Wheelchair) | 784 m | 4.0 m | 8.2% | 15 min | 709–736 m |
+| **T-E2** | Easy Trail — Valley Park Family Loop | Easy | 4–80+ yrs (Kids, Families, Seniors, Wheelchair) | 526 m | 3.5 m | 9.3% | 11 min | 582–605 m |
+| **T-M1** | Medium Trail — Contour Descent to South Wadi | Medium | 13–55 yrs (Youth & Active Adults) | 450 m | 2.5 m | 26.2% | 8 min | 617–715 m |
+| **T-M2** | Medium Trail — Orchard Traverse to Valley Park | Medium | 13–55 yrs (Youth & Active Adults) | 584 m | 2.4 m | 18.5% | 12 min | 598–662 m |
+| **T-H1** | Hard Trail — Mountain Climb & Adventure Loop | Hard | 18–45 yrs (Athletes & Adventure Hikers) | 669 m | 1.8 m | 25.2% | 28 min | 585–715 m |
+| **T-H2** | Hard Trail — North Escarpment Challenge | Hard | 18–45 yrs (Athletes & Adventure Hikers) | 487 m | 1.6 m | 25.7% | 22 min | 618–726 m |
 
 ---
 
@@ -97,38 +97,38 @@ Trail geometry is grounded in **4 international and regional mountain-trail prec
 ### A. 14 Trail Eco-Kiosks (`K01–K14` • Total `220.4 m²` • `4.5×3.5×3.2 m` Local Stone & Timber)
 | Code | Trail | Function & Local Offering | Category | Elevation | Area |
 |---|---|---|---|---:|---:|
-| **K01** | T-E1 (Easy) | Welcome, Trail Maps & Fuheis Coffee | Welcome & Coffee | 719.0 m | 15.7 m² |
-| **K02** | T-E1 (Easy) | Taboun Bakery & Fresh Juices | Local Food | 721.8 m | 15.7 m² |
-| **K03** | T-E1 (Easy) | Fuheis Pottery & Local Crafts | Local Crafts | 725.9 m | 15.8 m² |
-| **K04** | T-E1 (Easy) | Cold Drinks & Gelato Kiosk | Refreshments | 718.9 m | 15.7 m² |
-| **K05** | T-E2 (Easy) | Valley Gate Family & Stroller Hub | Family Hub | 601.0 m | 15.7 m² |
-| **K06** | T-E2 (Easy) | Fuheis Olive Oil & Honey Market | Local Produce | 582.3 m | 15.7 m² |
-| **K07** | T-E2 (Easy) | Kids Healthy Snacks & Juice Kiosk | Kids & Drinks | 590.4 m | 15.7 m² |
-| **K08** | T-M1 (Medium) | Wild Herbal Tea & Hydration Kiosk | Herbal Tea | 706.7 m | 15.7 m² |
-| **K09** | T-M1 (Medium) | Trail Mix, Dried Fruit & Water | Trail Snacks | 650.6 m | 15.8 m² |
-| **K10** | T-M1 (Medium) | South Wadi Creekside Café Kiosk | Wadi Café | 615.4 m | 15.8 m² |
-| **K11** | T-M2 (Medium) | Orchard Produce & Cold Drinks | Local Produce | 651.4 m | 15.8 m² |
-| **K12** | T-M2 (Medium) | Arabic Coffee & First-Aid Kiosk | Coffee & Safety | 613.8 m | 15.8 m² |
-| **K13** | T-H1 (Hard) | Adventure Gear, Water & First-Aid | Adventure & Safety | 609.4 m | 15.8 m² |
-| **K14** | T-H2 (Hard) | Mountain Recovery & Hydration Kiosk | Hydration & Safety | 649.2 m | 15.7 m² |
+| **K01** | T-E1 (Easy) | Welcome, Trail Maps & Fuheis Coffee | Welcome & Coffee | 719.8 m | 15.7 m² |
+| **K02** | T-E1 (Easy) | Taboun Bakery & Fresh Juices | Local Food | 723.5 m | 15.7 m² |
+| **K03** | T-E1 (Easy) | Fuheis Pottery & Local Crafts | Local Crafts | 729.2 m | 15.8 m² |
+| **K04** | T-E1 (Easy) | Cold Drinks & Gelato Kiosk | Refreshments | 722.8 m | 15.7 m² |
+| **K05** | T-E2 (Easy) | Valley Gate Family & Stroller Hub | Family Hub | 592.8 m | 15.7 m² |
+| **K06** | T-E2 (Easy) | Fuheis Olive Oil & Honey Market | Local Produce | 586.4 m | 15.7 m² |
+| **K07** | T-E2 (Easy) | Kids Healthy Snacks & Juice Kiosk | Kids & Drinks | 605.2 m | 15.7 m² |
+| **K08** | T-M1 (Medium) | Wild Herbal Tea & Hydration Kiosk | Herbal Tea | 705.0 m | 15.7 m² |
+| **K09** | T-M1 (Medium) | Trail Mix, Dried Fruit & Water | Trail Snacks | 672.0 m | 15.8 m² |
+| **K10** | T-M1 (Medium) | South Wadi Creekside Café Kiosk | Wadi Café | 638.3 m | 15.8 m² |
+| **K11** | T-M2 (Medium) | Orchard Produce & Cold Drinks | Local Produce | 631.7 m | 15.8 m² |
+| **K12** | T-M2 (Medium) | Arabic Coffee & First-Aid Kiosk | Coffee & Safety | 610.9 m | 15.8 m² |
+| **K13** | T-H1 (Hard) | Adventure Gear, Water & First-Aid | Adventure & Safety | 590.4 m | 15.8 m² |
+| **K14** | T-H2 (Hard) | Mountain Recovery & Hydration Kiosk | Hydration & Safety | 707.2 m | 15.7 m² |
 
 ### B. 14 Shaded Seating & Rest Lounges (`S01–S14` • `391` Total Seats • 100% Start/End Coverage)
 | Code | Lounge Name | Spatial Role | Trails Served | Capacity | Elevation |
 |---|---|---|---|---:|---:|
-| **S01** | East Gate Trailhead Rest (Start T-E1) | Start | T-E1 (Start) | 30 seats | 716.5 m |
-| **S03** | Ridge Court Summit Rest (End T-H2 / Mid T-E1) | End & Hub | T-H2 (End), T-E1 (Mid) | 40 seats | 727.6 m |
-| **S04** | South Lookout Hub (End T-E1,T-H1 / Start T-M1) | Start & End Hub | T-E1 (End), T-H1 (End), T-M1 (Start) | 36 seats | 716.2 m |
-| **S06** | Saddle Hub Lounge (Start T-M2 / Mid T-M1) | Start & Hub | T-M2 (Start), T-M1 (Mid) | 26 seats | 650.5 m |
-| **S07** | South Wadi Park Rest (End T-M1) | End | T-M1 (End) | 30 seats | 610.4 m |
-| **S09** | Adventure Cliff Hub (Start T-H2 / Mid T-H1) | Start & Hub | T-H2 (Start), T-H1 (Mid) | 18 seats | 611.6 m |
-| **S11** | Valley Park Gateway Hub (Start/End T-E2, End T-M2, Start T-H1) | Start & End Hub | T-E2 (Start/End), T-M2 (End), T-H1 (Start) | 55 seats | 598.2 m |
-| **S02** | Café & Amphitheatre Lounge (Mid T-E1) | Mid-Trail Rest | T-E1 (Mid) | 42 seats | 714.4 m |
-| **S05** | Switchback Terrace Rest (Mid T-M1) | Mid-Trail Rest | T-M1 (Mid) | 16 seats | 686.7 m |
-| **S08** | Orchard Terrace Rest (Mid T-M2) | Mid-Trail Rest | T-M2 (Mid) | 20 seats | 633.0 m |
-| **S10** | Upper Climb Recovery Rest (Mid T-H1) | Mid-Trail Rest | T-H1 (Mid) | 12 seats | 677.9 m |
-| **S12** | Kids Play & Family Lounge (Mid T-E2) | Mid-Trail Rest | T-E2 (Mid) | 32 seats | 589.1 m |
-| **S13** | Wadi Pond Overlook Lounge (Mid T-E2) | Mid-Trail Rest | T-E2 (Mid) | 22 seats | 580.4 m |
-| **S14** | North Escarpment Mid Rest (Mid T-H2) | Mid-Trail Rest | T-H2 (Mid) | 12 seats | 676.8 m |
+| **S01** | East Gate Trailhead Rest (Start T-E1) | Start | T-E1 (Start) | 30 seats | 720.1 m |
+| **S03** | Ridge Court Summit Rest (End T-H2 / Mid T-E1) | End & Hub | T-H2 (End), T-E1 (Mid) | 40 seats | 726.0 m |
+| **S04** | South Lookout Hub (End T-E1,T-H1 / Start T-M1) | Start & End Hub | T-E1 (End), T-H1 (End), T-M1 (Start) | 36 seats | 715.0 m |
+| **S06** | Saddle Hub Lounge (Start T-M2 / Mid T-M1) | Start & Hub | T-M2 (Start), T-M1 (Mid) | 26 seats | 653.6 m |
+| **S07** | South Wadi Park Rest (End T-M1) | End | T-M1 (End) | 30 seats | 616.8 m |
+| **S09** | Adventure Cliff Hub (Start T-H2 / Mid T-H1) | Start & Hub | T-H2 (Start), T-H1 (Mid) | 18 seats | 618.5 m |
+| **S11** | Valley Park Gateway Hub (Start/End T-E2, End T-M2, Start T-H1) | Start & End Hub | T-E2 (Start/End), T-M2 (End), T-H1 (Start) | 55 seats | 598.1 m |
+| **S02** | Café & Amphitheatre Lounge (Mid T-E1) | Mid-Trail Rest | T-E1 (Mid) | 42 seats | 719.9 m |
+| **S05** | Switchback Terrace Rest (Mid T-M1) | Mid-Trail Rest | T-M1 (Mid) | 16 seats | 696.9 m |
+| **S08** | Orchard Terrace Rest (Mid T-M2) | Mid-Trail Rest | T-M2 (Mid) | 20 seats | 652.5 m |
+| **S10** | Upper Climb Recovery Rest (Mid T-H1) | Mid-Trail Rest | T-H1 (Mid) | 12 seats | 634.0 m |
+| **S12** | Kids Play & Family Lounge (Mid T-E2) | Mid-Trail Rest | T-E2 (Mid) | 32 seats | 584.8 m |
+| **S13** | Wadi Pond Overlook Lounge (Mid T-E2) | Mid-Trail Rest | T-E2 (Mid) | 22 seats | 596.2 m |
+| **S14** | North Escarpment Mid Rest (Mid T-H2) | Mid-Trail Rest | T-H2 (Mid) | 12 seats | 702.6 m |
 
 ### C. 8 Eco-Service Facilities (`F01–F08` • Total `237.0 m²` • Strict 1-Floor `≤ 4.2 m`)
 | Code | Facility | Planning Pocket | Area | Elevation |
