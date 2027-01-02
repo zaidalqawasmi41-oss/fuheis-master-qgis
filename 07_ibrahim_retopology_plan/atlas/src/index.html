@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fuheis Retopology Atlas</title><meta name="claude:search" content="An interactive 3D atlas of an urban design plan for a hillside in Fuheis, Jordan, laid out on a retopology mesh. Visitors orbit limestone houses, courtyards, stair streets, a souq square, houses between olive trees, forest cabins, a street on open arches over a stream with rain that can be switched on, and a neighbouring eco-adventure park, switch to a site plan or a slope and height view, toggle the mesh, follow a guided tour or take an eye-level walk. It resembles an urban design studio model or a GIS story map.">
+<meta name="description" content="Interactive 3D plan of Zones 01, 02 and 03 in Fuheis, Jordan, laid out on a retopology mesh.">
+<style>/*CSS*/</style></head><body>
+<main id="atlas">
+<header><div class="identity"><svg width="41" height="43" viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 25Q12 26 17 16T33 7M3 30Q15 31 21 19T39 12M6 35Q20 35 25 23T42 18M13 39Q23 39 30 26Q34 21 42 23M24 41Q30 39 34 32T41 29M2 20Q9 21 13 13T25 3"/></g></svg><div><strong>Fuheis</strong><span>Retopology Atlas</span></div></div>
+<nav aria-label="View"><button data-mode="model" data-i="cube" aria-pressed="true">3D model</button><button data-mode="plan" data-i="plan" aria-pressed="false">Site plan</button><button data-mode="rules" data-i="grade" aria-pressed="false">Slope and height</button></nav>
+<div class="actions"><button id="layerBtn" data-i="layers" aria-expanded="false" title="Map layers"><span>Layers</span></button><button id="aboutBtn" data-i="info" title="About this plan" aria-label="About this plan"></button></div></header>
+<div id="stage"><canvas id="web" tabindex="0" aria-label="3D model of the Fuheis hillside plan. Drag or use WASD to move, right drag or Q and E to turn, scroll to zoom."></canvas><div id="labels"></div></div>
+<div id="loading"><b>Fuheis</b><span>Reading the plan…</span></div>
+<aside id="story" class="paper"></aside>
+<button id="expand" class="paper" hidden data-i="book">Guide</button>
+<section id="layers" class="paper" hidden aria-label="Layers"></section>
+<div class="tools"><button id="north" title="Face north" aria-label="Face north"><svg viewBox="0 0 56 56" width="54" height="54"><circle cx="28" cy="28" r="26" fill="#fffef6" stroke="#34493c" stroke-opacity=".3"/><text x="28" y="13" text-anchor="middle" font-size="10" font-weight="700" fill="#203d32">N</text><path d="M28 16L21 37L28 32Z" fill="#ba542f"/><path d="M28 16L35 37L28 32Z" fill="#5c3623"/><path d="M21 37L28 32L35 37L28 45Z" fill="#bcc4b6"/></svg></button>
+<div class="paper stack"><button data-i="plus" id="zoomIn" aria-label="Zoom in" title="Zoom in"></button><button data-i="minus" id="zoomOut" aria-label="Zoom out" title="Zoom out"></button><button data-i="reset" id="home" aria-label="Show the whole site" title="Show the whole site (H)"></button></div>
+<div class="paper stack" id="orbit"><button data-i="rotate" id="rotate" title="Turn 30 degrees" aria-label="Turn the view"></button><button data-i="tilt" id="tilt" title="Change viewing angle" aria-label="Change viewing angle"></button></div></div>
+<div id="legend" class="paper"></div>
+<div id="tour"><div class="dock"><button data-i="prev" id="prev" title="Previous place" aria-label="Previous place"></button><button id="places" aria-expanded="false"></button><button data-i="next" id="next" title="Next place" aria-label="Next place"></button><i></i><button id="go"></button></div><div id="locations" hidden class="paper"></div></div>
+<div id="walkbar" class="paper" hidden><button id="wprev" data-i="prev" aria-label="Previous place" title="Previous place"></button><button id="wplay" aria-label="Pause walk"></button><button id="wnext" data-i="next" aria-label="Next place" title="Next place"></button><div id="wname"></div><button id="wend">End walk</button><input id="wslide" type="range" min="0" max="1000" value="0" aria-label="Position along the walk"></div>
+<div id="timebox" class="paper"><button id="motion" title="Pause or play people and cars"></button><span></span><button id="rain" title="Let it rain" aria-pressed="false"></button><span></span><button id="sun" title="Change time of day"></button></div>
+<div id="scale"><span></span><b></b></div>
+<div id="credit">© OpenStreetMap contributors · Copernicus DEM</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="about" class="paper"><button class="x" data-i="x" aria-label="Close" onclick="this.closest('dialog').close()"></button><div id="explain"></div></dialog>
+</main>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*THREE*/</script>
+<script>/*APP*/</script></body></html>
